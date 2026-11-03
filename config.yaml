@@ -1,0 +1,40 @@
+# All tunable parameters for the preprocessing pipeline (see CLAUDE.md).
+paths:
+  raw_dir: data/raw
+  interim_dir: data/interim
+  instances_dir: data/instances
+  ontime_file: T_ONTIME_REPORTING.csv
+  faa_master_file: MASTER.txt
+  faa_acftref_file: ACFTREF.txt
+  db1c_coupon_file: db1c_coupon_HI_202509.csv
+
+scope:
+  carrier: HA
+  airports: [HNL, OGG, LIH, KOA, ITO]
+  hub: HNL
+  aircraft_model: "717-200"
+  year: 2025
+  month: 9
+  # Planning day: null = choose automatically (Tue/Wed/Thu with median leg count).
+  # Auto rule picks 2025-09-02 (all Tuesdays have the median 140 legs); fixed here.
+  planning_day: "2025-09-02"
+  planning_weekdays: [1, 2, 3]   # Mon=0 ... Tue=1, Wed=2, Thu=3
+  second_day: "2025-09-16"       # day used by instance M3
+
+instances:
+  M3: {day: "2025-09-16", window_min: 60}
+
+rotations:
+  tau_percentile: 5              # minimum turn time tau = this percentile of observed ground times
+
+transfers:
+  mct_min: 35                    # minimum connection time at hub
+  dmax_min: 180                  # maximum connection time at hub
+  coverage: 0.85                 # keep pairs covering this share of transfer passengers
+  sample_scale: 2.5              # DB1C is a 40% sample
+  days_in_month: 30
+
+model:
+  slot_min: 5
+  window_min: 60                 # departure window +/- around the real time
+  hub_cap_bucket_min: 15         # bucket used to derive hub capacity

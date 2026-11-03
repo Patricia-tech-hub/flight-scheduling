@@ -1,0 +1,18 @@
+name: flightsched
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pandas>=2.2
+  - numpy
+  - pyarrow          # fast parquet I/O for intermediate files
+  - networkx         # bipartite matching / min path cover in the heuristic
+  - matplotlib
+  - jupyterlab
+  - pytest
+  - pyyaml           # config.yaml
+  - pip
+  - pip:
+      - gurobipy     # free size-limited license; get the free academic license for full instances
+      - ortools
+      - highspy
