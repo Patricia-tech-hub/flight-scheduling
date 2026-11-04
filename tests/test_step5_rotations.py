@@ -44,6 +44,25 @@ def test_planning_day_continuous(rot, legs, cfg):
     assert len(tail_summary(rot, day)) == d["TAIL_NUM"].nunique()
 
 
+def test_tau_uses_landing_station():
+    cfg = {"rotations": {"tau_min": {"HNL": 35, "OGG": 30}}}
+    rot = build_rotations(make_legs([
+        ("2025-09-02", "N1", "HNL", "OGG", 360, 400),
+        ("2025-09-02", "N1", "OGG", "HNL", 430, 470),   # 30 at OGG: ok (tau OGG = 30)
+        ("2025-09-02", "N1", "HNL", "OGG", 502, 540),   # 32 at HNL: violates tau HNL = 35
+    ]))
+    from src.rotations import check_turns
+    out = check_turns(rot, cfg).sort_values("seq")
+    assert out["tau_min"].tolist() == [30, 35, 30]
+    assert out["turn_ok"].tolist() == [True, False, True]
+
+
+def test_planning_day_turns_ok(rot, cfg):
+    from src.rotations import check_turns
+    r = check_turns(rot, cfg)
+    assert r.loc[r["FL_DATE"] == pd.Timestamp(cfg["scope"]["planning_day"]), "turn_ok"].all()
+
+
 def test_tau(rot, cfg):
     tau, ground = ground_time_stats(rot, cfg)
     assert 0 < tau <= ground["ground_min"].median()

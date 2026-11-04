@@ -1,20 +1,23 @@
 """CLI: python -m src.make_instance --config config.yaml --name M1
 
-Currently runs pipeline steps 1-5 (load, filter, fleet join, times, rotations)
-and writes intermediate parquet files to data/interim/. Steps 6-10 are not
-implemented yet.
+Currently runs pipeline steps 1-8 (load, filter, fleet join, times, rotations,
+baseline KPIs, transfer demand, allocation) and writes intermediate parquet
+files to data/interim/. Steps 9-10 are not implemented yet.
 """
 import argparse
 
 import numpy as np
 import pandas as pd
 
+from src.allocate import allocate_transfers
+from src.baseline import baseline_kpis
 from src.config import load_config
+from src.demand import classify, coding_report, hub_pairs, load_coupons, transfer_matrix
 from src.fleet import fleet_join
 from src.legs import choose_planning_day, filter_legs, legs_per_day
 from src.load import load_ontime
-from src.rotations import (build_rotations, continuity_report, ground_time_stats,
-                           overnight_report, tail_summary)
+from src.rotations import (build_rotations, check_turns, continuity_report, day_legs,
+                           ground_time_stats, overnight_report, tail_summary)
 from src.times import add_times
 
 
@@ -86,7 +89,19 @@ def run_steps_1_to_5(cfg: dict) -> dict:
     hist = pd.cut(ground["ground_min"], bins, right=False).value_counts().sort_index()
     print("Histogram (month):")
     print(hist.to_string())
-    print(f"tau = p{p} = {tau} min (month); planning day p{p} = {tau_day} min")
+    print(f"observed p{p} = {tau} min (month); planning day p{p} = {tau_day} min")
+    rot = check_turns(rot, cfg)
+    print(f"[5 tau] configured tau per landing station: {cfg['rotations']['tau_min']}")
+    bad = rot[~rot["turn_ok"]]
+    print(f"[5 tau] turns below tau: month {len(bad)} "
+          f"({bad['DEST'].value_counts().to_dict()}); "
+          f"planning day {int((bad['FL_DATE'] == day).sum())}")
+    for d_ in sorted({day, *[pd.Timestamp(i["day"]) for i in cfg["instances"].values() if "day" in i]}):
+        bd = bad[bad["FL_DATE"] == d_]
+        if len(bd):
+            print(f"  {d_:%Y-%m-%d}:")
+            print(bd[["TAIL_NUM", "OP_CARRIER_FL_NUM", "ORIGIN", "DEST", "CRS_ARR_TIME",
+                      "next_fl_num", "ground_min", "tau_min"]].to_string(index=False))
 
     out = cfg["paths"]["interim_dir"]
     out.mkdir(parents=True, exist_ok=True)
@@ -97,14 +112,87 @@ def run_steps_1_to_5(cfg: dict) -> dict:
                 rot=rot, tails=tails, K=K, tau=tau, ground=ground)
 
 
+def run_steps_6_to_8(cfg: dict, res: dict) -> dict:
+    """Run steps 7 (demand), 8 (allocation) and 6 (baseline KPIs, which need
+    the transfer set for the waiting KPI) for the planning day."""
+    day, hub = res["day"], cfg["scope"]["hub"]
+    dlegs = day_legs(res["rot"], day)
+
+    # --- step 7: inspect coding, then build demand
+    c = load_coupons(cfg)
+    print("\n[7 coding] distinct values (all coupons):")
+    for col, vc in coding_report(c).items():
+        print(f"-- {col}:\n{vc.to_string()}")
+    p = hub_pairs(c, hub)
+    lab = pd.DataFrame({r: classify(p, r) for r in ("provisional", "final", "market")})
+    print(f"\n[7 coding] {len(p):,} consecutive X->HNL->Y coupon pairs; labels by rule:")
+    print(lab.apply(pd.Series.value_counts).fillna(0).astype(int).to_string())
+    print("provisional vs final (rows = provisional):")
+    print(pd.crosstab(lab["provisional"], lab["final"]).to_string())
+    dwb = pd.cut(p["DwellTime"], [-2, 0, 30, 45, 60, 90, 120, 240, 1440, 9998, 10000],
+                 right=False).astype(str)
+    print("DwellTime at HNL by provisional label:")
+    print(pd.crosstab(dwb, lab["provisional"]).to_string())
+
+    cols = ["ItinID", "MktID", "SeqNum", "Coupons", "Origin", "Dest", "DwellTime",
+            "Trip_Break", "Trip_Break_Provisional", "RpCarrier"]
+    picks = {
+        "connection (all rules agree)": (lab.nunique(axis=1) == 1) & (lab["provisional"] == "connection"),
+        "connection, long-ish dwell": (lab["provisional"] == "connection") & p["DwellTime"].between(90, 180),
+        "stopover (all rules agree)": (lab.nunique(axis=1) == 1) & (lab["provisional"] == "stopover"),
+        "return X->HNL->X": lab["provisional"] == "return",
+        "disagreement: final=stopover, provisional=connection":
+            (lab["final"] == "stopover") & (lab["provisional"] == "connection"),
+    }
+    print("\n[7 examples] 5 itineraries through HNL:")
+    for name, mask in picks.items():
+        itin = p.loc[mask, "ItinID"].iloc[len(p.loc[mask]) // 2]
+        print(f"-- {name}\n{c[c['ItinID'] == itin].sort_values('SeqNum')[cols].to_string(index=False)}")
+
+    matrix, pairs = transfer_matrix(c, cfg)
+    conn = pairs[pairs["label"] == "connection"]
+    print(f"[7 demand] SchFlMonth of connecting coupon k: "
+          f"{conn['SchFlMonth'].value_counts().to_dict()} (all kept, divided by "
+          f"{cfg['transfers']['days_in_month']})")
+    piv = matrix.pivot(index="X", columns="Y", values="pax_per_day").fillna(0).round(1)
+    print("Daily transfer pax X (rows) -> HNL -> Y (cols):")
+    print(piv.to_string())
+    for r in ("final", "market"):
+        alt = transfer_matrix(c, {**cfg, "transfers": {**cfg["transfers"], "connection_rule": r}})[0]
+        print(f"   (rule '{r}' would give {alt['pax_per_day'].sum():.1f} pax/day)")
+
+    # --- step 8
+    C, stats = allocate_transfers(matrix, dlegs, cfg)
+    if stats["unserved"]:
+        print("Unserved markets:", [(x, y, round(v, 1)) for x, y, v in stats["unserved"]])
+    print(f"Gap distribution of kept pairs (min): "
+          f"{C['gap_min'].describe()[['min', '25%', '50%', '75%', 'max']].to_dict()}")
+    print("Per market:")
+    print(stats["per_market"].round(2).to_string())
+
+    # --- step 6
+    kpis = baseline_kpis(dlegs, C)
+    print(f"\n[6 baseline] {day:%Y-%m-%d}:")
+    for k_, v in kpis.items():
+        print(f"  {k_}: {v}")
+
+    out = cfg["paths"]["interim_dir"]
+    matrix.to_parquet(out / "transfer_matrix.parquet", index=False)
+    C.to_parquet(out / f"transfers_{day:%Y%m%d}.parquet", index=False)
+    dlegs.to_parquet(out / f"legs_{day:%Y%m%d}.parquet", index=False)
+    print(f"Wrote transfer_matrix.parquet, transfers_{day:%Y%m%d}.parquet, legs_{day:%Y%m%d}.parquet")
+    return dict(matrix=matrix, pairs=pairs, C=C, stats=stats, kpis=kpis, dlegs=dlegs)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="config.yaml")
     ap.add_argument("--name", default="M1", help="instance name (used from step 6 on)")
     args = ap.parse_args()
     cfg = load_config(args.config)
-    run_steps_1_to_5(cfg)
-    print(f"\nSteps 6-10 not implemented yet; instance '{args.name}' not written.")
+    res = run_steps_1_to_5(cfg)
+    run_steps_6_to_8(cfg, res)
+    print(f"\nSteps 9-10 not implemented yet; instance '{args.name}' not written.")
 
 
 if __name__ == "__main__":

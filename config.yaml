@@ -25,14 +25,23 @@ instances:
   M3: {day: "2025-09-16", window_min: 60}
 
 rotations:
-  tau_percentile: 5              # minimum turn time tau = this percentile of observed ground times
+  # Minimum aircraft turnaround, per station where the aircraft LANDS (minutes).
+  tau_min: {HNL: 35, LIH: 28, ITO: 29, OGG: 30, KOA: 30}
+  tau_percentile: 5              # only for reporting the observed ground-time distribution
 
 transfers:
-  mct_min: 35                    # minimum connection time at hub
+  mct_min: 25                    # passenger minimum connection time at the hub
+  mct_sensitivity: [30, 35]      # alternative MCT values for sensitivity runs
   dmax_min: 180                  # maximum connection time at hub
-  coverage: 0.85                 # keep pairs covering this share of transfer passengers
+  coverage: 0.85                 # within each market, keep pairs covering this share of its pax
+  min_market_pax_per_day: 1.0    # drop markets below this daily transfer flow
   sample_scale: 2.5              # DB1C is a 40% sample
   days_in_month: 30
+  # Which field marks HNL as a stopover (break on coupon k = trip break at its Dest):
+  #   provisional -> Trip_Break_Provisional (default; agrees 100% with MktID splits)
+  #   final       -> Trip_Break (robustness option)
+  #   market      -> MktID changes between coupon k and k+1
+  connection_rule: provisional
 
 model:
   slot_min: 5

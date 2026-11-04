@@ -24,6 +24,32 @@ def build_rotations(legs: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def check_turns(rot: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Add ``tau_min`` (minimum turnaround at the station where the aircraft
+    lands, i.e. this leg's DEST, from ``rotations.tau_min``) and ``turn_ok``
+    (ground_min >= tau_min; True for last legs of the day and for breaks,
+    which are reported separately)."""
+    tau = cfg["rotations"]["tau_min"]
+    missing = set(rot["DEST"]) - set(tau)
+    if missing:
+        raise ValueError(f"no tau configured for stations {missing}")
+    df = rot.copy()
+    df["tau_min"] = df["DEST"].map(tau)
+    linked = df["next_origin"].notna() & ~df["is_break"]
+    df["turn_ok"] = ~linked | (df["ground_min"] >= df["tau_min"])
+    return df
+
+
+def day_legs(rot: pd.DataFrame, day: pd.Timestamp) -> pd.DataFrame:
+    """Legs of one day sorted by departure, with a ``leg_id`` = carrier +
+    flight number (e.g. "HA123"), suffixed "_2", "_3" if a number repeats."""
+    d = rot[rot["FL_DATE"] == day].sort_values(["dep_min", "TAIL_NUM"]).reset_index(drop=True)
+    base = d["OP_UNIQUE_CARRIER"] + d["OP_CARRIER_FL_NUM"].astype(str)
+    k = d.groupby(base).cumcount()
+    d.insert(0, "leg_id", base.where(k == 0, base + "_" + (k + 1).astype(str)))
+    return d
+
+
 def continuity_report(rot: pd.DataFrame, day: pd.Timestamp | None = None) -> pd.DataFrame:
     """Return the legs whose successor does not start where they end (breaks)
     or starts before they arrive (overlaps), optionally for one day only."""
@@ -70,9 +96,10 @@ def ground_time_stats(rot: pd.DataFrame, cfg: dict, day: pd.Timestamp | None = N
     """Distribution of observed ground (turn) times between continuous
     consecutive legs of the same tail on the same day.
 
-    Breaks and overlaps are excluded. Returns ``(tau, ground)`` where ``tau``
-    is the ``rotations.tau_percentile`` percentile (rounded down to a whole
-    minute) and ``ground`` the Series of ground times with station index info.
+    Breaks and overlaps are excluded. Returns ``(p, ground)`` where ``p`` is
+    the observed ``rotations.tau_percentile`` percentile (rounded down; for
+    reporting only — the model uses the per-station ``rotations.tau_min``)
+    and ``ground`` the table of ground times with the landing station.
     """
     sel = rot["next_origin"].notna() & ~rot["is_break"] & ~rot["is_overlap"]
     if day is not None:
