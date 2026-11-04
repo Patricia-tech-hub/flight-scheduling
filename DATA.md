@@ -9,6 +9,14 @@ preprocessing produced. Building the MIP (OR-Tools / HiGHS) and the heuristic is
 - Times are **minutes after midnight, Hawaii local time**, on the scheduled (CRS) timetable.
 - Planning day: **Tue 2025-09-02**. Second day for M3: **Tue 2025-09-16**. Every Tuesday in September has the same timetable.
 
+## Getting started
+
+1. Clone the repository. The instance files in `data/instances/` are tracked in git, so no raw data is needed.
+2. Create the environment: `conda env create -f environment.yml`, then `conda activate flightsched`.
+3. Optionally run `python -m pytest tests`. Without `data/raw/`, the tests that rebuild from raw data are skipped. The instance and `evaluate` tests run.
+4. From the repository root, run the quick-start example below. It should print `feasible: True` and `objective: 14913.651`.
+5. Pass every MIP or heuristic solution to `evaluate` (use `k_exact=K` for fixed-K runs).
+
 ## Quick start
 
 ```python
@@ -221,10 +229,13 @@ HNL→Y flight after their arrival. The pair would then be re-chosen when times 
 
 ## Rebuilding from raw data
 
-`data/` is not in git. To rebuild, put the four raw files in `data/raw/` (see Sources; the DB1C file comes from
+Only needed to change or regenerate instances. `data/instances/` is in git, but `data/raw/` and `data/interim/` are not.
+To rebuild, put the four raw files in `data/raw/` (see Sources; the DB1C file comes from
 `python -m src.stream_db1c "<BTS Coupon zip URL>" data/raw/db1c_coupon_HI_202509.csv`), then run:
 
 ```
 python -m src.make_instance --config config.yaml --name all
 python -m pytest tests
 ```
+
+Commit the regenerated `data/instances/` together with the code or config change that produced it.

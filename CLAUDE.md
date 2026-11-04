@@ -83,4 +83,6 @@ per tail, keep only the continuous prefix of its in-network legs before the cut-
 - Every step is a function with a docstring; a CLI `python -m src.make_instance --config config.yaml --name M1` runs 1–10.
 - Write a `pytest` test for each step's key invariant (e.g. no leg with block ≤ 0, rotations continuous, baseline feasible).
 - Print a short summary after each step (row counts, dropped rows and why). Never silently drop data.
-- `data/` is in `.gitignore`.
+- Git: `data/raw/` and `data/interim/` are in `.gitignore` (large, never committed). `data/instances/` **is tracked**
+  (small, model-ready files for the MIP/heuristic team): after changing the pipeline or `config.yaml`, rebuild with
+  `--name all`, run the tests, and commit the regenerated instances together with the code change.

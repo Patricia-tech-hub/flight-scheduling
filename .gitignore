@@ -1,4 +1,6 @@
-data/
+# Raw and intermediate data stay out of git; model-ready instances are tracked.
+data/raw/
+data/interim/
 __pycache__/
 *.pyc
 .pytest_cache/
