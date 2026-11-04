@@ -1,8 +1,10 @@
 """CLI: python -m src.make_instance --config config.yaml --name M1
 
-Currently runs pipeline steps 1-8 (load, filter, fleet join, times, rotations,
-baseline KPIs, transfer demand, allocation) and writes intermediate parquet
-files to data/interim/. Steps 9-10 are not implemented yet.
+Runs pipeline steps 1-10: load, filter, fleet join, times, rotations,
+baseline KPIs, transfer demand, allocation (intermediate parquet in
+data/interim/), then model parameters and instance files in
+data/instances/<name>/ with validation of the real schedule.
+--name all builds every instance in config.instances.
 """
 import argparse
 
@@ -16,6 +18,8 @@ from src.demand import classify, coding_report, hub_pairs, load_coupons, transfe
 from src.fleet import fleet_join
 from src.legs import choose_planning_day, filter_legs, legs_per_day
 from src.load import load_ontime
+from src.model_params import build_instance, instance_spec
+from src.write_instance import baseline_objective, read_instance, validate_baseline, write_instance
 from src.rotations import (build_rotations, check_turns, continuity_report, day_legs,
                            ground_time_stats, overnight_report, tail_summary)
 from src.times import add_times
@@ -184,15 +188,62 @@ def run_steps_6_to_8(cfg: dict, res: dict) -> dict:
     return dict(matrix=matrix, pairs=pairs, C=C, stats=stats, kpis=kpis, dlegs=dlegs)
 
 
+def run_steps_9_10(cfg: dict, res: dict, r68: dict, names: list[str]) -> pd.DataFrame:
+    """Build (step 9), write and validate (step 10) each named instance.
+
+    Transfer sets: the planning day's C from step 8; other days get their own
+    allocation of the same market matrix on that day's legs. Each instance is
+    read back from disk before validation. Returns a summary table; raises
+    SystemExit(1) after listing violations if M1 is infeasible for its baseline.
+    """
+    cache = {res["day"]: (r68["dlegs"], r68["C"])}
+    rows, failures = [], {}
+    for name in names:
+        spec = instance_spec(cfg, name)
+        if spec["day"] not in cache:
+            print(f"\n[9] allocating transfers on {spec['day']:%Y-%m-%d} for {name}")
+            dl = day_legs(res["rot"], spec["day"])
+            cache[spec["day"]] = (dl, allocate_transfers(r68["matrix"], dl, cfg)[0])
+        dl, C = cache[spec["day"]]
+        inst = build_instance(spec, dl, C, cfg)
+        out = write_instance(inst, cfg["paths"]["instances_dir"] / name)
+        back = read_instance(out)
+        viol = validate_baseline(back)
+        obj = baseline_objective(back)
+        c = back["params"]["counts"]
+        rows.append({"instance": name, "day": back["params"]["day"],
+                     "airports": "+".join(back["params"]["airports"]),
+                     "until": spec["dep_before"] or "full", "window": f"±{spec['window_min']}",
+                     "legs": c["legs"], "K": c["K"], "transfer_pairs": c["transfer_pairs"],
+                     "arcs": c["arcs"], "bin_x": c["bin_x"], "bin_y": c["bin_y"],
+                     "bin_u": c["bin_u"], "bin_v": c["bin_v"], "binaries": c["binaries"],
+                     "cap_dep/arr": f"{back['params']['cap_dep_value']}/{back['params']['cap_arr_value']}",
+                     "baseline_obj": obj["total"], "violations": len(viol)})
+        print(f"[10 {name}] wrote {out}; baseline violations: {len(viol)}; objective {obj}")
+        if viol:
+            failures[name] = viol
+    summary = pd.DataFrame(rows).set_index("instance")
+    print("\n[9/10] instance summary:")
+    print(summary.to_string())
+    for name, viol in failures.items():
+        print(f"\n[10 {name}] VIOLATIONS ({len(viol)}):")
+        print(pd.DataFrame(viol).to_string(index=False))
+    if "M1" in failures:
+        print("\nM1 baseline violates the model — stopping (parameters not changed).")
+        raise SystemExit(1)
+    return summary
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="config.yaml")
-    ap.add_argument("--name", default="M1", help="instance name (used from step 6 on)")
+    ap.add_argument("--name", default="M1", help="instance name from config.instances, or 'all'")
     args = ap.parse_args()
     cfg = load_config(args.config)
+    names = list(cfg["instances"]) if args.name == "all" else [args.name]
     res = run_steps_1_to_5(cfg)
-    run_steps_6_to_8(cfg, res)
-    print(f"\nSteps 9-10 not implemented yet; instance '{args.name}' not written.")
+    r68 = run_steps_6_to_8(cfg, res)
+    run_steps_9_10(cfg, res, r68, names)
 
 
 if __name__ == "__main__":

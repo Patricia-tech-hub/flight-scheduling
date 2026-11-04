@@ -21,8 +21,21 @@ scope:
   planning_weekdays: [1, 2, 3]   # Mon=0 ... Tue=1, Wed=2, Thu=3
   second_day: "2025-09-16"       # day used by instance M3
 
+# Instance definitions. Defaults: day = scope.planning_day, airports = all,
+# dep_before = null (full day). Cut instances (dep_before set) keep, per tail,
+# its legs inside `airports` departing before `dep_before`, up to the first
+# continuity break; each aircraft starts where its tail really was.
+# end_balance: aircraft must end the day at the airports they started from
+# (daily repetition) — used for full-day instances only.
 instances:
-  M3: {day: "2025-09-16", window_min: 60}
+  S1:  {airports: [HNL, OGG], dep_before: "11:00", window_min: 60, end_balance: false}
+  S2:  {airports: [HNL, OGG, LIH], dep_before: "10:00", window_min: 60, end_balance: false}
+  S3:  {dep_before: "10:00", window_min: 60, end_balance: false}
+  S4a: {dep_before: "10:00", window_min: 30, end_balance: false}
+  S4b: {dep_before: "10:00", window_min: 90, end_balance: false}
+  M1:  {window_min: 60, end_balance: true}
+  M2:  {window_min: 120, end_balance: true}
+  M3:  {day: "2025-09-16", window_min: 60, end_balance: true}
 
 rotations:
   # Minimum aircraft turnaround, per station where the aircraft LANDS (minutes).
@@ -44,6 +57,13 @@ transfers:
   connection_rule: provisional
 
 model:
-  slot_min: 5
-  window_min: 60                 # departure window +/- around the real time
-  hub_cap_bucket_min: 15         # bucket used to derive hub capacity
+  slot_min: 5                    # departure options = real time + k * slot_min
+  window_min: 60                 # default departure window +/- around the real time
+  hub_cap_bucket_min: 15         # rolling window (3 slots) for hub dep/arr capacity
+  # Objective: min lambda * aircraft used + mu * sum |dep - real dep| (leg-minutes)
+  #                + pi * sum_C w_ij * (dep_j - arr_i) (transfer pax-minutes)
+  # PLACEHOLDER weights — to be decided.
+  objective:
+    lambda: 10000                # per aircraft used
+    mu: 1                        # per minute of departure-time deviation, per leg
+    pi: 1                        # per transfer passenger-minute of waiting at HNL

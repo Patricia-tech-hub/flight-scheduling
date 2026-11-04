@@ -49,10 +49,14 @@ All tunable numbers live in `config.yaml` (τ per station, passenger MCT=25 with
 - `transfers.csv`: `in_leg_id,out_leg_id,market_od,weight_pax_per_day`
 - `params.json`: tau, mct, dmax, K, slot_min, cap_dep/cap_arr by slot, objective weights lambda, mu, pi
 - `baseline.csv`: real departure times and tail sequence per leg
+- `arcs.csv`: `from_leg,to_leg,station,tau_min,big_m` (aircraft connection arcs with per-arc big-M)
+
+The model these files encode (variables, constraints (1)–(8), objective) is documented in `src/model_params.py`.
 
 Instances: S1 (HNL+OGG, morning, 10–15 legs), S2 (+LIH, 15–25), S3 (all five, morning half-day, 25–40),
-S4 (= S3 with ±30/±90 windows), M1 (full day ±60), M2 (full day ±120), M3 (second full day ±60).
-When cutting a time span, fix each aircraft's starting airport to where its tail really was.
+S4a/S4b (= S3 with ±30/±90 windows), M1 (full day ±60), M2 (full day ±120), M3 (second full day 2025-09-16, ±60).
+Cut-offs per instance are in `config.yaml`. When cutting a time span, fix each aircraft's starting airport to where its tail really was;
+per tail, keep only the continuous prefix of its in-network legs before the cut-off.
 
 ## Environment (Windows)
 
