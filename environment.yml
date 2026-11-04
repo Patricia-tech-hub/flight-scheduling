@@ -13,6 +13,5 @@ dependencies:
   - pyyaml           # config.yaml
   - pip
   - pip:
-      - gurobipy     # free size-limited license; get the free academic license for full instances
-      - ortools
-      - highspy
+      - ortools      # CP-SAT / MIP wrappers for the MIP and heuristic
+      - highspy      # HiGHS MIP solver (no Gurobi license available)

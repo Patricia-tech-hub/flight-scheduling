@@ -46,8 +46,8 @@ All tunable numbers live in `config.yaml` (τ per station, passenger MCT=25 with
 ## Outputs (`data/instances/<name>/`)
 
 - `legs.csv`: `leg_id,origin,dest,block_min,pref_dep_min,win_lo_min,win_hi_min,tail_baseline`
-- `transfers.csv`: `in_leg_id,out_leg_id,market_od,weight_pax_per_day`
-- `params.json`: tau, mct, dmax, K, slot_min, cap_dep/cap_arr by slot, objective weights lambda, mu, pi
+- `transfers.csv`: `in_leg_id,out_leg_id,market_od,weight_pax_per_day,gap_lo_min,gap_hi_min`
+- `params.json`: tau, mct, dmax, K, start_avail, slot_min, cap_dep/cap_arr by slot, transfers_mode, objective weights wait, missed, deviation
 - `baseline.csv`: real departure times and tail sequence per leg
 - `arcs.csv`: `from_leg,to_leg,station,tau_min,big_m` (aircraft connection arcs with per-arc big-M)
 
@@ -65,7 +65,17 @@ per tail, keep only the continuous prefix of its in-network legs before the cut-
   Python's `-m pip`, and add them to `environment.yml`.
 - The project lives in a OneDrive folder: keep large intermediate files in `data/interim/` as parquet, and do not
   write temp files elsewhere in the tree.
-- Solver: Gurobi if a license is available, otherwise HiGHS (`highspy`). Not needed for preprocessing.
+- Solvers: OR-Tools (`ortools`) and HiGHS (`highspy`); no Gurobi license. Not needed for preprocessing.
+
+## Hand-off (preprocessing is done)
+
+- `DATA.md` documents every instance, file, column, assumption and the agreed model for the MIP/heuristic team.
+- `src/instance.py`: `load_instance(name)` → `Instance` dataclass (legs, transfers, arcs, big_m, params, baseline_schedule).
+- `src/evaluate.py`: `evaluate(instance, schedule, weights=None, transfers_mode=None, k_exact=None)`. Feasibility comes
+  from `src.write_instance.validate_schedule`, the single source of truth also used for the step-10 baseline check.
+- Agreed model: soft transfers (`transfers.transfers_mode: soft`, missed penalty 240 pax-min per passenger, sensitivity
+  180/360); objective = waiting + 240·missed pax + 0.1·deviation; fixed-K runs on M1 at K = 15, 14, 13.
+- Sensitivity variants are instances with `overrides` in `config.yaml` (built: `M1_mct35`, `M1_finalbreak`).
 
 ## Conventions
 

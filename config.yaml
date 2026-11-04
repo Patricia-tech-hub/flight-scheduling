@@ -36,6 +36,16 @@ instances:
   M1:  {window_min: 60, end_balance: true}
   M2:  {window_min: 120, end_balance: true}
   M3:  {day: "2025-09-16", window_min: 60, end_balance: true}
+  # Sensitivity variants of M1: `overrides` are dotted config keys applied before
+  # steps 7-8 (demand + allocation) are recomputed for that instance.
+  M1_mct35:      {window_min: 60, end_balance: true, overrides: {transfers.mct_min: 35}}
+  M1_finalbreak: {window_min: 60, end_balance: true, overrides: {transfers.connection_rule: final}}
+
+# Values to test in sensitivity runs (the defaults are the values set below).
+sensitivity:
+  mct_min: [25, 30, 35]                     # -> instance variants (M1_mct35 built)
+  connection_rule: [provisional, final]     # -> instance variants (M1_finalbreak built)
+  missed_penalty: [180, 240, 360]           # evaluation weight only, no new instance needed
 
 rotations:
   # Minimum aircraft turnaround, per station where the aircraft LANDS (minutes).
@@ -44,8 +54,12 @@ rotations:
 
 transfers:
   mct_min: 25                    # passenger minimum connection time at the hub
-  mct_sensitivity: [30, 35]      # alternative MCT values for sensitivity runs
   dmax_min: 180                  # maximum connection time at hub
+  # soft: a pair with gap outside [mct, dmax] is a missed connection, costing
+  #       missed_penalty pax-minutes per passenger (agreed model);
+  # hard: a missed pair makes the schedule infeasible.
+  transfers_mode: soft
+  missed_penalty: 240            # pax-minutes per missed transfer passenger
   coverage: 0.85                 # within each market, keep pairs covering this share of its pax
   min_market_pax_per_day: 1.0    # drop markets below this daily transfer flow
   sample_scale: 2.5              # DB1C is a 40% sample
@@ -60,10 +74,10 @@ model:
   slot_min: 5                    # departure options = real time + k * slot_min
   window_min: 60                 # default departure window +/- around the real time
   hub_cap_bucket_min: 15         # rolling window (3 slots) for hub dep/arr capacity
-  # Objective: min lambda * aircraft used + mu * sum |dep - real dep| (leg-minutes)
-  #                + pi * sum_C w_ij * (dep_j - arr_i) (transfer pax-minutes)
-  # PLACEHOLDER weights — to be decided.
+  # Agreed objective (fleet size K is fixed per run, so no aircraft term):
+  #   min  wait * sum_{made (i,j)} w_ij * (dep_j - arr_i)
+  #      + missed * sum_{missed (i,j)} w_ij          (missed = transfers.missed_penalty)
+  #      + deviation * sum_i |dep_i - real dep_i|
   objective:
-    lambda: 10000                # per aircraft used
-    mu: 1                        # per minute of departure-time deviation, per leg
-    pi: 1                        # per transfer passenger-minute of waiting at HNL
+    wait: 1.0                    # per transfer passenger-minute of waiting at HNL (made connections)
+    deviation: 0.1               # per minute of departure-time deviation, per leg

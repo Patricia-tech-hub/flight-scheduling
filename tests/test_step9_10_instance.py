@@ -83,7 +83,7 @@ def test_validator_catches_violations(built):
 
     def high_mct(x):
         x["params"]["mct"] = 200
-    assert "(8) transfer window" in broken(high_mct)
+    assert "(8) transfer window (hard)" in broken(high_mct)
 
 
 def test_arcs_and_big_m():

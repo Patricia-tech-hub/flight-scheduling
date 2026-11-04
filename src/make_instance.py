@@ -18,8 +18,10 @@ from src.demand import classify, coding_report, hub_pairs, load_coupons, transfe
 from src.fleet import fleet_join
 from src.legs import choose_planning_day, filter_legs, legs_per_day
 from src.load import load_ontime
-from src.model_params import build_instance, instance_spec
-from src.write_instance import baseline_objective, read_instance, validate_baseline, write_instance
+from src.evaluate import evaluate
+from src.instance import load_instance
+from src.model_params import apply_overrides, build_instance, instance_spec
+from src.write_instance import read_instance, validate_baseline, write_instance
 from src.rotations import (build_rotations, check_turns, continuity_report, day_legs,
                            ground_time_stats, overnight_report, tail_summary)
 from src.times import add_times
@@ -185,41 +187,56 @@ def run_steps_6_to_8(cfg: dict, res: dict) -> dict:
     C.to_parquet(out / f"transfers_{day:%Y%m%d}.parquet", index=False)
     dlegs.to_parquet(out / f"legs_{day:%Y%m%d}.parquet", index=False)
     print(f"Wrote transfer_matrix.parquet, transfers_{day:%Y%m%d}.parquet, legs_{day:%Y%m%d}.parquet")
-    return dict(matrix=matrix, pairs=pairs, C=C, stats=stats, kpis=kpis, dlegs=dlegs)
+    return dict(matrix=matrix, pairs=pairs, C=C, stats=stats, kpis=kpis, dlegs=dlegs, coupons=c)
 
 
 def run_steps_9_10(cfg: dict, res: dict, r68: dict, names: list[str]) -> pd.DataFrame:
     """Build (step 9), write and validate (step 10) each named instance.
 
-    Transfer sets: the planning day's C from step 8; other days get their own
-    allocation of the same market matrix on that day's legs. Each instance is
-    read back from disk before validation. Returns a summary table; raises
-    SystemExit(1) after listing violations if M1 is infeasible for its baseline.
+    Transfer sets: the planning day's C from step 8; other days, and variants
+    whose ``overrides`` change the transfer settings (MCT, connection rule),
+    get steps 7-8 recomputed with the overridden config. Each instance is read
+    back from disk before validation, and its baseline is evaluated with
+    ``src.evaluate``. Returns a summary table; raises SystemExit(1) after
+    listing violations if M1 is infeasible for its baseline.
     """
-    cache = {res["day"]: (r68["dlegs"], r68["C"])}
+    t0 = cfg["transfers"]
+    cache = {(res["day"], t0["connection_rule"], t0["mct_min"]): (r68["dlegs"], r68["C"])}
+    matrices = {t0["connection_rule"]: r68["matrix"]}
     rows, failures = [], {}
     for name in names:
         spec = instance_spec(cfg, name)
-        if spec["day"] not in cache:
-            print(f"\n[9] allocating transfers on {spec['day']:%Y-%m-%d} for {name}")
+        icfg = apply_overrides(cfg, spec["overrides"])
+        t = icfg["transfers"]
+        key = (spec["day"], t["connection_rule"], t["mct_min"])
+        if key not in cache:
+            print(f"\n[9 {name}] recomputing steps 7-8: day {spec['day']:%Y-%m-%d}, "
+                  f"rule {t['connection_rule']}, MCT {t['mct_min']}")
+            if t["connection_rule"] not in matrices:
+                matrices[t["connection_rule"]] = transfer_matrix(r68["coupons"], icfg)[0]
             dl = day_legs(res["rot"], spec["day"])
-            cache[spec["day"]] = (dl, allocate_transfers(r68["matrix"], dl, cfg)[0])
-        dl, C = cache[spec["day"]]
-        inst = build_instance(spec, dl, C, cfg)
-        out = write_instance(inst, cfg["paths"]["instances_dir"] / name)
+            cache[key] = (dl, allocate_transfers(matrices[t["connection_rule"]], dl, icfg)[0])
+        dl, C = cache[key]
+        inst = build_instance(spec, dl, C, icfg)
+        out = write_instance(inst, icfg["paths"]["instances_dir"] / name)
         back = read_instance(out)
         viol = validate_baseline(back)
-        obj = baseline_objective(back)
+        loaded = load_instance(name, icfg["paths"]["instances_dir"])
+        ev = evaluate(loaded, loaded.baseline_schedule)
+        k = ev["kpis"]
         c = back["params"]["counts"]
         rows.append({"instance": name, "day": back["params"]["day"],
                      "airports": "+".join(back["params"]["airports"]),
                      "until": spec["dep_before"] or "full", "window": f"±{spec['window_min']}",
                      "legs": c["legs"], "K": c["K"], "transfer_pairs": c["transfer_pairs"],
                      "arcs": c["arcs"], "bin_x": c["bin_x"], "bin_y": c["bin_y"],
-                     "bin_u": c["bin_u"], "bin_v": c["bin_v"], "binaries": c["binaries"],
+                     "bin_u": c["bin_u"], "bin_v": c["bin_v"], "bin_z": c["bin_z"],
+                     "binaries": c["binaries"],
                      "cap_dep/arr": f"{back['params']['cap_dep_value']}/{back['params']['cap_arr_value']}",
-                     "baseline_obj": obj["total"], "violations": len(viol)})
-        print(f"[10 {name}] wrote {out}; baseline violations: {len(viol)}; objective {obj}")
+                     "transfer_pax": k["connections_made_pax"] + k["connections_missed_pax"],
+                     "wait_avg": k["transfer_wait_avg_min"], "block_h_mean": k["block_h_per_aircraft_mean"],
+                     "baseline_obj": ev["objective"], "violations": len(viol)})
+        print(f"[10 {name}] wrote {out}; baseline violations: {len(viol)}; objective {ev['objective']}")
         if viol:
             failures[name] = viol
     summary = pd.DataFrame(rows).set_index("instance")
