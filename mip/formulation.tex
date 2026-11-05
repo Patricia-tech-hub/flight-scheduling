@@ -1,0 +1,177 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{RGB}{20,80,140}
+\definecolor{accent2}{RGB}{150,40,40}
+\definecolor{softline}{RGB}{200,215,228}
+\definecolor{warnbg}{RGB}{253,247,235}
+\definecolor{warnline}{RGB}{210,160,70}
+
+\titleformat{\section}{\color{accent}\large\bfseries}{\thesection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{13pt}{5pt}
+\newcommand{\code}[1]{{\small\ttfamily\detokenize{#1}}}
+\newcommand{\expl}[1]{\vspace{-3pt}{\small\color{black!72}\hangindent=1.4em\hangafter=0 #1\par}\vspace{3pt}}
+\newsavebox{\nbsave}\newcommand{\cboxline}{warnline}\newcommand{\cboxbg}{warnbg}
+\newenvironment{cbox}[3]{\renewcommand{\cboxline}{#2}\renewcommand{\cboxbg}{#3}%
+  \par\vspace{5pt}\noindent\setlength{\fboxsep}{9pt}%
+  \begin{lrbox}{\nbsave}\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule}%
+  {\small\textbf{\color{#2}#1}}\par\vspace{3pt}\small}
+ {\end{minipage}\end{lrbox}{\fboxrule=0.9pt\fcolorbox{\cboxline}{\cboxbg}{\usebox{\nbsave}}}\vspace{5pt}\par}
+\newenvironment{notebox}[1]{\begin{cbox}{#1}{warnline}{warnbg}}{\end{cbox}}
+
+\begin{document}
+
+\begin{center}
+ {\Large\bfseries\color{accent} Flight-Scheduling MIP --- Hawaiian Airlines Inter-Island}\\[3pt]
+ {\large OPT\,III project \quad$\cdot$\quad HNL hub, Boeing 717-200}\\[6pt]
+ {\small A lean two-objective timetabling + aircraft-routing model, adapted from\\
+ Kepir et al.\ (2016), \textit{Interfaces} 46(4). This is the model implemented in \code{model/}.}
+\end{center}
+\noindent\textcolor{softline}{\rule{\linewidth}{1pt}}
+
+\begin{notebox}{What this model does}
+The set of flights to operate is a fixed input (from the HA schedule/demand). The model chooses \textbf{each
+flight's departure time} (on a 5-min grid, within $\pm W$ of its published time) and \textbf{how flights chain into
+aircraft rotations}, to \textbf{(1)~use as few aircraft as possible} and \textbf{(2)~keep connecting-passenger waiting
+short} --- combined into one objective. It is leg-based (no period grid, no dummy periods) and matches the instance data
+(\code{legs.csv}, \code{arcs.csv}, \code{transfers.csv}).
+\end{notebox}
+
+\section{What we changed vs.\ the paper}
+\begin{center}\small
+\begin{tabular}{@{}p{5.0cm}p{10.6cm}@{}}
+\toprule
+\textbf{Paper} & \textbf{Our HA model} \\
+\midrule
+Min idle-aircraft-periods & \textbf{Single combined objective}: minimize \# aircraft $+$ passenger waiting $+$ a small deviation regulariser. \\
+Period-indexed flow balance & \textbf{Leg-sequencing} $y_{ij}$: \# aircraft $=\sum_i u_i$ directly. \\
+Restricted airport hours & \textbf{Dropped} --- HA island airports have no binding operating-hour limits. \\
+Overnight-stay nodes & \textbf{Dropped / subsumed} by start availability $+$ a daily end-balance. \\
+Transfer window $\mathrm{mct}\le\mathrm{gap}\le\mathrm{dmax}$ & \textbf{Lower bound only}: $\mathrm{gap}\ge\mathrm{mct}$ (\textbf{\code{dmax} dropped} --- a long connection is still a valid connection, just penalised by the waiting term). \\
+Big-$M$ turnaround & \textbf{Reified} turnaround (CP-SAT), no big-$M$. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Sets}
+\begin{center}\small
+\begin{tabular}{@{}p{2.2cm}p{13.4cm}@{}}
+\toprule
+$P$ & Airports \{HNL, OGG, LIH, KOA, ITO\}; hub $=$ HNL. \\
+$L$ & Flight legs to operate (fixed). Leg $i$ has origin $o_i$, destination $d_i$ (one end is HNL). \\
+$D_i$ & Allowed departure times of leg $i$: $\{p_i + s\,k : |s\,k|\le W\}$ (5-min grid in the window). \\
+$R\subseteq L\times L$ & Turn arcs: $(i,j)$ = one aircraft may fly $j$ right after $i$ ($d_i=o_j$, times can fit). \\
+$C\subseteq L\times L$ & Passenger connection pairs at the hub (inbound $i$: $X\!\to$HNL, outbound $j$: HNL$\to\!Y$). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Parameters}
+\begin{center}\small
+\begin{tabular}{@{}p{2.1cm}p{13.5cm}@{}}
+\toprule
+$b_i$ & Block (flight) time of leg $i$ (min). \quad $p_i$: published departure time of leg $i$ (min after midnight). \\
+$s,\ W$ & Time step (5 min) and departure-window half-width (e.g.\ 60 min). \\
+$\tau_a$ & Minimum aircraft turnaround at airport $a$ (applied where the aircraft lands). \\
+$\mathrm{mct}$ & Minimum passenger connection time at HNL (25 min). \quad ($\mathrm{dmax}$ is \emph{not} used.) \\
+$w_{ij}$ & Daily connecting passengers on pair $(i,j)\in C$. \\
+$\mathrm{avail}_a$ & Aircraft available at airport $a$ at day start. \quad $\mathrm{cap}$: hub dep/arr capacity per rolling window. \\
+$\lambda_A,\ \lambda_{d}$ & Objective weights: per aircraft, and per minute of departure deviation. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Decision variables}
+\begin{center}\small
+\begin{tabular}{@{}p{2.5cm}p{13.1cm}@{}}
+\toprule
+$x_{ik}\in\{0,1\}$ & leg $i$ departs at option $k\in D_i$ (one-hot). Departure time $t_i=\sum_k (p_i+s\,k)\,x_{ik}$. \\
+$y_{ij}\in\{0,1\}$ & the aircraft flying $i$ flies $j$ next, $(i,j)\in R$. \\
+$u_i\in\{0,1\}$ & leg $i$ is the first leg of an aircraft (a rotation start). \\
+$v_i\in\{0,1\}$ & leg $i$ is the last leg of an aircraft (a rotation end). \\
+\bottomrule
+\end{tabular}
+\end{center}
+\expl{Aircraft used: $N=\sum_i u_i$. Connection wait of pair $(i,j)$: $g_{ij}=t_j-t_i-b_i$.}
+
+\section{Objective (single combined goal)}
+\begin{equation*}
+\min\quad \lambda_A \sum_{i\in L} u_i
+\;+\; \sum_{(i,j)\in C} w_{ij}\,(t_j - t_i - b_i)
+\;+\; \lambda_{d}\sum_{i\in L} \big|\,t_i - p_i\,\big|
+\end{equation*}
+\expl{\textbf{Term 1} = number of aircraft (weight $\lambda_A$ = how many pax-minutes of waiting one aircraft is worth
+--- the fleet-vs-wait dial). \textbf{Term 2} = total connecting-passenger waiting (pax-minutes). \textbf{Term 3} = a
+small regulariser ($\lambda_{d}$ tiny) so departures stay near their published times unless moving genuinely helps. All
+connections are made (hard, constraint 8), so term 2 cannot be zeroed by dropping connections.}
+
+\section{Constraints}
+\begin{align*}
+&\text{(1) one departure option per leg:} &&\textstyle\sum_{k\in D_i} x_{ik}=1 &&\forall i\in L\\[1pt]
+&\text{(2) one predecessor:} &&\textstyle\sum_{h:(h,i)\in R} y_{hi} + u_i = 1 &&\forall i\in L\\[1pt]
+&\text{(3) one successor:} &&\textstyle\sum_{j:(i,j)\in R} y_{ij} + v_i = 1 &&\forall i\in L\\[1pt]
+&\text{(4) fleet availability:} &&\textstyle\sum_{i:\,o_i=a} u_i \le \mathrm{avail}_a &&\forall a\in P\\[1pt]
+&\text{(5) daily balance:} &&\textstyle\sum_{i:\,d_i=a} v_i = \sum_{j:\,o_j=a} u_j &&\forall a\in P\\[1pt]
+&\text{(6) turnaround (reified):} &&t_j \ge t_i + b_i + \tau_{d_i} \;\text{ if } y_{ij}=1 &&\forall (i,j)\in R\\[1pt]
+&\text{(7) hub capacity:} &&\#\{\text{HNL dep (arr) in any rolling window}\}\le \mathrm{cap} &&\\[1pt]
+&\text{(8) connection (hard):} &&t_j - t_i - b_i \ge \mathrm{mct} &&\forall (i,j)\in C
+\end{align*}
+\expl{\textbf{(1)} picks one time per flight. \textbf{(2)/(3)} chain legs into rotations. \textbf{(4)} start only where
+aircraft are positioned; summed, this caps the fleet. \textbf{(5)} end each airport's day with as many aircraft as it
+started (daily-repeatable; spokes keep their overnight aircraft). \textbf{(6)} a plane cannot leave before it has landed
+plus turnaround at the landing airport. \textbf{(7)} runway/apron limit at the hub ($\mathrm{cap}=4$ per rolling 15-min
+window). \textbf{(8)} every required connection leaves at least $\mathrm{mct}$ at the hub; the wait above that is
+minimised by term~2.}
+
+\begin{notebox}{Why cycles cannot form}
+Constraints (2)/(3) alone would allow a closed loop with no start/end. The turnaround constraint (6) forces departure
+times to \emph{strictly increase} along any chain, so a cycle is impossible --- no explicit subtour elimination needed.
+\end{notebox}
+
+\section{Solution method \& result (M1)}
+Solved with \textbf{OR-Tools CP-SAT}, using a \textbf{staged} procedure:
+\begin{enumerate}[leftmargin=1.7em,itemsep=1pt]
+  \item minimize the fleet only $\Rightarrow N_{\min}=12$;
+  \item fix fleet $\le N_{\min}$ and minimize passenger waiting, warm-started from stage~1.
+\end{enumerate}
+The committed schedule was found with CP-SAT's \textbf{parallel portfolio} (8 workers). The committed solution
+(\code{results/M1_solution.json}) is the source of truth, independently checkable by the project validator; its reports
+regenerate \emph{deterministically} from it (\code{model/make\_reports.py}). A single-worker deterministic re-solve is
+fully reproducible but settles at higher waiting ($\approx 17{,}000$); closing to the committed value needs the portfolio
+search.
+
+\begin{notebox}{Result on M1 --- better than the real schedule on every axis}
+On \textbf{M1} (full day, 140 legs, 132 connections, real fleet 15) the solution uses \textbf{12 aircraft} and keeps
+\textbf{all 132 connections}, with \textbf{0} constraint violations under the project's validator. It \emph{beats the
+airline's real 15-aircraft schedule simultaneously on fleet and on passengers}:
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & real schedule (15 ac) & \textbf{optimized (12 ac)} \\
+\midrule
+connecting-passenger waiting (pax-min) & $14{,}914$ & $\mathbf{12{,}420}$ \\
+avg.\ wait per transfer passenger (min) & $52.4$ & $\mathbf{43.6}$ \\
+total departure deviation (min) & $0$ & $4{,}395$ \ (124/140 legs retimed) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+So 3 fewer aircraft \emph{and} $\sim$17\% less connecting-passenger waiting. Proving optimality on the full instance is
+impractical for this problem class (CP-SAT's lower bound stays loose; the original paper did not attempt a proof either),
+so this is a \textbf{strong feasible solution, not a certified optimum}. As an \emph{exact benchmark} we separately
+solve a reduced three-island sub-network (HNL\,+\,OGG\,+\,KOA), small enough to target certified optimality with the same
+model. Full schedule, Gantt and KPIs are in \code{results/}.
+\end{notebox}
+
+\end{document}

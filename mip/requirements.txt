@@ -1,0 +1,8 @@
+# MIP model dependencies (in addition to the repo's preprocessing environment).
+# ortools is pinned: reproducibility of the deterministic solve requires the same version.
+ortools==9.15.6755
+pandas>=2.2
+numpy
+openpyxl>=3.1
+matplotlib>=3.8
+pyyaml
