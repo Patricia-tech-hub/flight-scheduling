@@ -1,0 +1,54 @@
+{
+ "instance": "all",
+ "settings": {
+  "grid": 5,
+  "day": [
+   330,
+   1350
+  ],
+  "direct": [
+   480,
+   1080
+  ],
+  "mct": 25,
+  "hub_cap": 4,
+  "hub_window": 15,
+  "lam_a": 20000.0,
+  "lam_s": 5.0,
+  "penalty": 240.0,
+  "min_market": 1.0,
+  "fix_aircraft": null,
+  "max_aircraft": 14
+ },
+ "time_limit": 10800.0,
+ "hint": "results/all/schedule.csv",
+ "solver": {
+  "status": "FEASIBLE",
+  "objective": 259259.96,
+  "bound": 20000.0,
+  "gap": 0.9228573513627017,
+  "wall_time": 10800.255657000002
+ },
+ "optimized": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 12,
+  "spacing_shortfall_min": 703,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 12320.0,
+  "avg_wait_min": 40.8,
+  "missed_pax": 14.3,
+  "objective": 259257.4
+ },
+ "real": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 15,
+  "spacing_shortfall_min": 1937,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 17729.8,
+  "avg_wait_min": 60.0,
+  "missed_pax": 20.9,
+  "objective": 332440.8
+ }
+}

@@ -1,0 +1,189 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[scaled=0.92]{helvet}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- style
+\definecolor{ink}{RGB}{28,52,84}
+\definecolor{muted}{RGB}{105,112,122}
+\definecolor{boxline}{RGB}{176,192,210}
+\definecolor{boxbg}{RGB}{244,247,251}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\renewcommand{\arraystretch}{1.25}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}%
+  {1.6em plus .3em}{0.5em}{\sffamily\large\bfseries\color{ink}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}%
+  {1.1em plus .2em}{0.3em}{\sffamily\normalsize\bfseries\color{ink}}}
+\makeatother
+
+\newsavebox{\panelbox}
+\newenvironment{panel}[1]
+ {\par\vspace{0.4em}\noindent\setlength{\fboxsep}{10pt}\begin{lrbox}{\panelbox}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+  {\sffamily\bfseries\color{ink}#1}\par\vspace{0.3em}}
+ {\end{minipage}\end{lrbox}%
+  \fcolorbox{boxline}{boxbg}{\usebox{\panelbox}}\par\vspace{0.4em}}
+
+\newcommand{\why}[1]{\par{\small\color{muted}#1}\par}
+\newcommand{\ap}[1]{\textup{#1}}   % airport code, upright in math too
+
+% ---------------------------------------------------------------- document
+\begin{document}
+
+\begin{center}
+  {\sffamily\LARGE\bfseries\color{ink} Hawaiian Inter-Island Flight Scheduling}\\[0.4em]
+  {\sffamily\large Model proposal: decisions and objective}\\[0.6em]
+  {\small\color{muted} Draft for discussion \quad$\cdot$\quad constraints to follow}
+\end{center}
+\vspace{0.3em}
+{\color{boxline}\hrule height 0.8pt}
+
+% ================================================================
+\section{Idea}
+
+The day's flights are known: which routes are flown and how many times, taken from the
+real September 2025 schedule. \textbf{When} each flight departs is \emph{not} taken from
+history. The model builds the day from scratch: it sets every departure time, decides
+which aircraft flies which flights, and routes connecting passengers through Honolulu
+(\ap{HNL}). The result is compared with the real schedule afterwards.
+
+\begin{panel}{Goals, in priority order}
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item Fly the day's flights with \textbf{as few aircraft as possible}.
+  \item Then \textbf{minimize the time connecting passengers wait} at Honolulu,
+        penalizing connections that cannot be made at all.
+\end{enumerate}
+\end{panel}
+
+% ================================================================
+\section{Given}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{$}l<{$}X@{}}
+\toprule
+A & Airports \{\ap{HNL}, \ap{OGG}, \ap{LIH}, \ap{KOA}, \ap{ITO}\}; hub $H=\ap{HNL}$. \\
+F & Flights to operate (140 on a typical day). Flight $i$ flies $o_i \to d_i$ with block time $b_i$. Most touch \ap{HNL}; 16 are direct island-to-island hops. \\
+T & Allowed departure times: a grid of slots within operating hours, e.g.\ every 5 or 10 minutes from 05:30 to 22:00. \\
+n_a & Aircraft parked at airport $a$ at the start of the day ($\sum_a n_a = 15$, the real 717 fleet). \\
+\tau_a & Minimum aircraft turnaround at airport $a$ ($\approx 30$ min). \\
+\mathrm{mct} & Minimum connection time for passengers at \ap{HNL} (25 min). \\
+q_{XY} & Connecting passengers per day from island $X$ to island $Y$ via \ap{HNL} (Section~\ref{sec:demand}). \\
+P & Penalty for a missed connection, in minutes of waiting (e.g.\ 240). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Useful subsets: $F^{\mathrm{in}}_X$ = flights $X\to\ap{HNL}$, and
+$F^{\mathrm{out}}_Y$ = flights $\ap{HNL}\to Y$.
+
+% ================================================================
+\section{Connecting demand}\label{sec:demand}
+
+From the BTS DB1C ticket sample (September 2025, a 40\% sample, scaled $\times 2.5$ and
+$\div 30$ days): each ticket is cut into one-way trips at the points where the passenger
+stays or leaves the islands, and each trip counts as first island airport $\to$ last
+island airport. Of about 11{,}400 passengers a day, \textbf{317 connect at \ap{HNL}}
+between two other islands:
+
+\begin{center}
+\begin{tabular}{@{}lr@{\qquad\qquad}lr@{}}
+\toprule
+\textbf{Market} $X\to Y$ & $q_{XY}$ & \textbf{Market} $X\to Y$ & $q_{XY}$ \\
+\midrule
+\ap{LIH} $\to$ \ap{OGG} & 36.8 & \ap{OGG} $\to$ \ap{LIH} & 32.0 \\
+\ap{ITO} $\to$ \ap{OGG} & 36.6 & \ap{KOA} $\to$ \ap{LIH} & 31.1 \\
+\ap{LIH} $\to$ \ap{KOA} & 35.8 & \ap{OGG} $\to$ \ap{ITO} & 29.8 \\
+\ap{LIH} $\to$ \ap{ITO} & 34.3 & \ap{OGG} $\to$ \ap{KOA} & 25.4 \\
+\ap{ITO} $\to$ \ap{LIH} & 33.5 & \ap{KOA} $\to$ \ap{OGG} & 21.3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\ap{ITO}\,$\leftrightarrow$\,\ap{KOA} is negligible (both on the Big Island). Each market's
+demand is \textbf{split evenly over that day's flights from $X$ into Honolulu}:
+\[
+  q_{iY} \;=\; \frac{q_{XY}}{|F^{\mathrm{in}}_X|} \qquad \text{for each } i\in F^{\mathrm{in}}_X ,
+\]
+so $q_{iY}$ is the number of passengers on arriving flight $i$ who continue to $Y$.
+
+% ================================================================
+\section{Decision variables}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{$}l<{$}X@{}}
+\toprule
+t_i \in T & Departure time of flight $i$. It arrives at $t_i + b_i$. \\
+y_{ij}\in\{0,1\} & $1$ if the aircraft that flies $i$ flies $j$ next (only when $d_i = o_j$). \\
+u_i\in\{0,1\} & $1$ if flight $i$ is an aircraft's first flight of the day. \\
+v_i\in\{0,1\} & $1$ if flight $i$ is an aircraft's last flight of the day. \\
+z_{ij}\in\{0,1\} & $1$ if passengers arriving on $i\in F^{\mathrm{in}}_X$ continue on $j\in F^{\mathrm{out}}_Y$. \\
+m_{iY}\in\{0,1\} & $1$ if passengers on $i$ heading to $Y$ have no connection that day (missed). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Derived quantities:
+\begin{align*}
+  N &= \textstyle\sum_{i\in F} u_i
+     && \text{number of aircraft used (one per first flight)},\\
+  w_{iY} &= \textstyle\sum_{j\in F^{\mathrm{out}}_Y} z_{ij}\,\bigl(t_j - t_i - b_i\bigr)
+     && \text{wait at \ap{HNL} for passengers on $i$ bound for $Y$}.
+\end{align*}
+For each arriving flight $i$ and destination $Y$, exactly one of the following holds: one
+onward flight is chosen ($\sum_j z_{ij} = 1$), or the connection is missed ($m_{iY}=1$).
+The product $z_{ij}\,t_j$ in $w_{iY}$ will be linearized when the constraints are written.
+
+% ================================================================
+\section{Objective}
+
+\textbf{Lexicographic: aircraft first, then passengers.}
+\begin{align*}
+  \text{Stage 1:}\quad & \min\ N = \sum_{i\in F} u_i \qquad\Longrightarrow\ N^{*} \\[0.4em]
+  \text{Stage 2:}\quad & \min\ \sum_{X\neq Y}\ \sum_{i\in F^{\mathrm{in}}_X} q_{iY}\,
+        \Bigl(\, w_{iY} \;+\; P\, m_{iY} \Bigr)
+        \qquad \text{s.t. } N \le N^{*}
+\end{align*}
+\why{Equivalently, one combined objective $\lambda N + \sum q_{iY}(w_{iY} + P\,m_{iY})$ with
+$\lambda$ larger than any achievable total waiting.}
+
+\begin{itemize}\setlength{\itemsep}{0.2em}
+  \item \textbf{Aircraft.} Each first flight of the day is one aircraft, so $N$ is the fleet used.
+  \item \textbf{Waiting.} Passenger-minutes spent at \ap{HNL} between arriving and
+        departing. Because waiting is minimized, the model automatically picks the
+        \emph{earliest} onward flight that can be made; no separate ``next flight'' rule is needed.
+  \item \textbf{Missed connections.} Each stranded passenger costs $P$ minutes. This keeps
+        the model feasible when, for example, the last arrival of the day has no onward flight.
+  \item \textbf{No link to historical times.} Nothing in the objective rewards staying
+        close to the real timetable. History is used only for the comparison afterwards.
+\end{itemize}
+
+% ================================================================
+\section{Open choices}
+
+\begin{enumerate}\setlength{\itemsep}{0.35em}
+  \item \textbf{Time grid.} 5-minute slots are precise; 10--15-minute slots make the model
+        much smaller. Free times make this choice matter far more than before.
+  \item \textbf{Keeping flights spread out.} Only $\sim$3\% of passengers connect; the other
+        97\% fly nonstop and are invisible to this objective. Without a rule, the model
+        may bunch flights on a route together. Proposal: handle it with a \emph{constraint}
+        (e.g.\ a maximum gap between flights on the same route, or a minimum number of
+        flights per part of the day) and keep the objective as above.
+  \item \textbf{Missed connections.} Penalty $P$ (proposed), or forbid misses outright.
+  \item \textbf{Demand split.} Even over arriving flights (proposed), or weighted toward
+        the times of day people actually fly.
+  \item \textbf{Demand level.} The ticket file excludes international itineraries, so
+        demand is probably 10--20\% low. This matters little for this objective, which
+        compares markets against each other, but would matter for seat-capacity limits.
+\end{enumerate}
+
+\end{document}

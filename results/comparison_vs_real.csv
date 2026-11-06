@@ -1,0 +1,17 @@
+,Real (HA),Opt 15 ac,Opt 12 ac,11 ac (fleet-only),Opt 11 ac,Opt 12 ac v2
+aircraft,15,15,12,11,11,12
+flights / aircraft,9.3,9.3,11.7,12.7,12.7,11.7
+block h / aircraft,7.0,7.0,8.7,9.5,9.5,8.7
+"aircraft day span (h, avg)",13.4,15.1,16.0,16.3,16.6,16.0
+ground time per turn (median min),38,52,37,34,35,37
+turns at minimum (slack <= 5 min),50%,31%,62%,95%,82%,61%
+first dep / last arr,05:36 / 22:17,05:30 / 22:30,05:30 / 22:30,05:30 / 22:30,05:30 / 22:30,05:30 / 22:30
+deps <10:00 | 10-15 | 15-19 | >=19,39 | 48 | 37 | 16,42 | 43 | 35 | 20,42 | 41 | 35 | 22,38 | 41 | 34 | 27,39 | 41 | 35 | 25,43 | 40 | 35 | 22
+HNL peak deps in 60 min,7,6,7,8,7,7
+"worst gap on big routes (avg, min)",128,98,104,198,173,104
+spacing shortfall (min),1937,854,695,3881,2916,695
+avg connection wait (min),60.0,36.0,39.8,80.1,56.4,39.8
+missed connections (pax/day),20.9,6.4,14.3,84.3,82.0,14.3
+moved vs real: median |shift| (min),0,24,30,116,115,30
+moved vs real: within 30 min,100%,61%,51%,14%,16%,50%
+violations,0,0,0,0,0,0

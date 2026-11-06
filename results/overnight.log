@@ -1,0 +1,7 @@
+2026-11-06 00:16:05 start fleet <= 14 (3 h) --hint results/all/schedule.csv
+2026-11-06 03:16:06 done fleet <= 14: solver: FEASIBLE, 10800s, objective 259,260, bound 20,000, gap 92.3% 
+2026-11-06 03:16:06 start fleet <= 13 (3 h) --hint results/fleet14/schedule.csv
+2026-11-06 06:16:07 done fleet <= 13: solver: FEASIBLE, 10800s, objective 259,100, bound 20,000, gap 92.3% 
+2026-11-06 06:16:07 start fleet <= 12 (3 h) --hint results/fleet13/schedule.csv
+2026-11-06 09:17:05 done fleet <= 12: solver: FEASIBLE, 10857s, objective 258,934, bound 20,000, gap 92.3% 
+2026-11-06 09:17:05 all done

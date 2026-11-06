@@ -1,0 +1,59 @@
+{
+ "instance": "HNL-KOA-OGG",
+ "settings": {
+  "grid": 5,
+  "day": [
+   330,
+   1350
+  ],
+  "direct": [
+   480,
+   1080
+  ],
+  "mct": 25,
+  "hub_cap": 4,
+  "hub_window": 15,
+  "lam_a": 20000.0,
+  "lam_s": 5.0,
+  "penalty": 240.0,
+  "min_market": 1.0,
+  "fix_aircraft": 6
+ },
+ "time_limit": 600.0,
+ "solver": {
+  "status": "FEASIBLE",
+  "objective": 127342.15,
+  "bound": 120210.0,
+  "gap": 0.05600777118966497,
+  "wall_time": 600.008627
+ },
+ "optimized": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 6,
+  "spacing_shortfall_min": 964,
+  "connecting_pax": 46.7,
+  "wait_pax_min": 1866.9,
+  "avg_wait_min": 42.5,
+  "missed_pax": 2.7,
+  "objective": 127341.7
+ },
+ "real": {
+  "feasible": false,
+  "violations": [
+   "rotation break HA339(OGG) -> HA387(KOA)",
+   "rotation break HA147(HNL) -> HA235(OGG)",
+   "rotation break HA115(HNL) -> HA275(OGG)",
+   "HNL: 9 aircraft start but 7 end there",
+   "KOA: 2 aircraft start but 3 end there",
+   "OGG: 3 aircraft start but 4 end there"
+  ],
+  "aircraft": 14,
+  "spacing_shortfall_min": 996,
+  "connecting_pax": 46.7,
+  "wait_pax_min": 2385.3,
+  "avg_wait_min": 54.3,
+  "missed_pax": 2.7,
+  "objective": 288020.1
+ }
+}

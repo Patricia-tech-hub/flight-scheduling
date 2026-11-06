@@ -1,0 +1,319 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[scaled=0.92]{helvet}
+\usepackage[a4paper,margin=2.5cm,headsep=0pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- style
+\definecolor{ink}{RGB}{28,52,84}
+\definecolor{muted}{RGB}{105,112,122}
+\definecolor{boxline}{RGB}{176,192,210}
+\definecolor{boxbg}{RGB}{244,247,251}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\renewcommand{\arraystretch}{1.25}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}%
+  {1.6em plus .3em}{0.5em}{\sffamily\large\bfseries\color{ink}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}%
+  {1.1em plus .2em}{0.3em}{\sffamily\normalsize\bfseries\color{ink}}}
+\makeatother
+
+% a soft framed box:  \begin{panel}{Title} ... \end{panel}
+\newsavebox{\panelbox}
+\newenvironment{panel}[1]
+ {\par\vspace{0.4em}\noindent\setlength{\fboxsep}{10pt}\begin{lrbox}{\panelbox}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+  {\sffamily\bfseries\color{ink}#1}\par\vspace{0.3em}}
+ {\end{minipage}\end{lrbox}%
+  {\setlength{\fboxsep}{10pt}\fcolorbox{boxline}{boxbg}{\usebox{\panelbox}}}\par\vspace{0.4em}}
+
+% one constraint = label, formula, plain-language explanation
+\newcommand{\why}[1]{\par{\small\color{muted}#1}\par}
+
+\newcommand{\HNL}{\textup{HNL}}
+\newcommand{\R}{\mathbb{R}}
+
+% ---------------------------------------------------------------- document
+\begin{document}
+
+\begin{center}
+  {\sffamily\LARGE\bfseries\color{ink} Flight Scheduling for Hawaiian Airlines}\\[0.4em]
+  {\sffamily\large Inter-island timetabling and aircraft routing --- the optimization model}\\[0.8em]
+  {\small\color{muted} Boeing 717-200 network around the Honolulu (\HNL) hub
+   \quad$\cdot$\quad adapted from Kepir et al.\ (2016), \emph{Interfaces} 46(4)
+   \quad$\cdot$\quad implemented in \texttt{mip/model/scheduler.py}}
+\end{center}
+\vspace{0.3em}
+{\color{boxline}\hrule height 0.8pt}
+
+% ================================================================
+\section{The problem in one paragraph}
+
+Hawaiian Airlines flies a fixed set of short inter-island flights each day between
+Honolulu (\HNL) and four island airports (Maui OGG, Kaua\textquoteleft i LIH,
+Kona KOA, Hilo ITO), all operated by interchangeable Boeing 717s.
+Which flights to fly is \emph{given}. The model decides two things:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \textbf{when} each flight departs --- any 5-minute slot within $\pm60$ minutes of
+        its published time, and
+  \item \textbf{which flights one aircraft flies in sequence} (its \emph{rotation}).
+\end{itemize}
+It aims to \textbf{use as few aircraft as possible}, and, among schedules with that
+fleet, to \textbf{minimize the time connecting passengers wait at \HNL}. Every
+passenger connection in the data must still be possible.
+
+\begin{panel}{Why this is a hard problem}
+Timing and routing interact. Moving one departure can open (or close) the chance for
+an aircraft to fly that flight next, and can lengthen or shorten passenger waits on
+every connection that flight belongs to. The model treats both decisions
+together, rather than first fixing the timetable and then assigning aircraft.
+\end{panel}
+
+% ================================================================
+\section{Data}
+
+\subsection*{Sets}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{$}l<{$}X@{}}
+\toprule
+A & Airports $\{\HNL,\textup{OGG},\textup{LIH},\textup{KOA},\textup{ITO}\}$, with hub $H=\HNL$. \\
+L & Flight legs to operate. Leg $i$ flies from origin $o_i$ to destination $d_i$; one end is always \HNL. \\
+K_i & Departure options for leg $i$: the times $t_{ik} \in \{p_i-W,\ p_i-W+5,\ \dots,\ p_i+W\}$ (minutes after midnight). \\
+R & \emph{Turn arcs}: pairs $(i,j)$ such that one aircraft could fly $j$ right after $i$. \\
+C & \emph{Passenger connections}: pairs $(i,j)$ of an inbound leg $i$ (island $\to$ \HNL) and an outbound leg $j$ (\HNL\ $\to$ island) that passengers connect between. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Parameters}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{$}l<{$}X>{\raggedleft\arraybackslash}p{2.6cm}@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Symbol and meaning}} & \textbf{Value (M1)} \\
+\midrule
+p_i & Published departure time of leg $i$ & from timetable \\
+b_i & Block time (gate to gate) of leg $i$ & 35--58 min \\
+W   & Half-width of the departure window & 60 min \\
+\tau_a & Minimum aircraft turnaround at airport $a$ & 28--35 min \\
+\mathrm{mct} & Minimum passenger connection time at \HNL & 25 min \\
+w_{ij} & Connecting passengers per day on pair $(i,j)\in C$ & from ticket sample \\
+n_a & Aircraft available at airport $a$ at the start of the day & 8/2/2/2/1 \\
+\kappa & Max.\ \HNL\ departures (and, separately, arrivals) in any 15-min window & 4 \\
+\lambda_A & Objective weight per aircraft & 10{,}000 \\
+\lambda_D & Objective weight per minute a departure is moved & 0.01 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The turn arcs are pre-filtered: $(i,j)\in R$ only if $j$ leaves from where $i$ lands
+($d_i=o_j$) and the earliest possible arrival of $i$ plus turnaround is no later than
+the latest possible departure of $j$:
+\[
+  (p_i - W) + b_i + \tau_{d_i} \;\le\; p_j + W .
+\]
+This keeps only pairs that \emph{could} be flown back to back for some choice of times.
+
+% ================================================================
+\section{Decision variables}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{$}l<{$}X@{}}
+\toprule
+x_{ik}\in\{0,1\} & $1$ if leg $i$ departs at option $k\in K_i$. \\
+y_{ij}\in\{0,1\} & $1$ if the aircraft that flies leg $i$ flies leg $j$ next, for $(i,j)\in R$. \\
+u_i\in\{0,1\}    & $1$ if leg $i$ is the \emph{first} flight of an aircraft's day. \\
+v_i\in\{0,1\}    & $1$ if leg $i$ is the \emph{last} flight of an aircraft's day. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Three useful quantities follow directly from these, as linear expressions:
+\begin{align*}
+  t_i &= \textstyle\sum_{k\in K_i} t_{ik}\,x_{ik}
+      && \text{departure time of leg } i,\\
+  \delta_i &= \textstyle\sum_{k\in K_i} \lvert t_{ik}-p_i\rvert\,x_{ik}
+      && \text{minutes leg $i$ is moved from its published time},\\
+  N &= \textstyle\sum_{i\in L} u_i
+      && \text{number of aircraft used (one per rotation start).}
+\end{align*}
+Because exactly one $x_{ik}$ is $1$ for each leg, the absolute value in $\delta_i$ is a
+known constant per option, so no extra linearization is needed.
+
+% ================================================================
+\section{Objective}
+\begin{equation*}
+  \min\quad
+  \underbrace{\lambda_A\, N}_{\text{aircraft}}
+  \;+\;
+  \underbrace{\sum_{(i,j)\in C} w_{ij}\,\bigl(t_j - t_i - b_i\bigr)}_{\text{passenger waiting at \HNL\ (pax-min)}}
+  \;+\;
+  \underbrace{\lambda_D \sum_{i\in L} \delta_i}_{\text{schedule changes}}
+\end{equation*}
+
+\begin{itemize}\setlength{\itemsep}{0.15em}
+  \item \textbf{Aircraft.} Each aircraft costs $\lambda_A = 10{,}000$ passenger-minutes.
+        This weight is the ``fleet vs.\ waiting'' dial.
+  \item \textbf{Passenger waiting.} For a connection $(i,j)$, leg $i$ lands at $t_i+b_i$
+        and leg $j$ leaves at $t_j$; the difference is the time each connecting passenger
+        spends at \HNL. It is weighted by the number of such passengers per day.
+  \item \textbf{Schedule changes.} A tiny weight ($0.01$ per minute) that breaks ties in
+        favour of the published times: a flight is only moved if that helps one of the
+        two main goals.
+\end{itemize}
+
+% ================================================================
+\section{Constraints}
+
+\textbf{(1) Each flight gets exactly one departure time.}
+\[ \sum_{k\in K_i} x_{ik} = 1 \qquad \forall i\in L \]
+
+\textbf{(2) Each flight is either the first of the day, or follows exactly one other flight.}
+\[ \sum_{h:\,(h,i)\in R} y_{hi} + u_i = 1 \qquad \forall i\in L \]
+
+\textbf{(3) Each flight is either the last of the day, or is followed by exactly one other flight.}
+\[ \sum_{j:\,(i,j)\in R} y_{ij} + v_i = 1 \qquad \forall i\in L \]
+\why{Together, (2) and (3) split all flights into chains --- one chain per aircraft.
+Counting the chain starts gives the fleet size $N$.}
+
+\textbf{(4) Aircraft can only start where they spent the night.}
+\[ \sum_{i:\,o_i=a} u_i \;\le\; n_a \qquad \forall a\in A \]
+\why{Summed over airports this also caps the fleet at $\sum_a n_a = 15$, the size of the
+real 717 fleet used that day.}
+
+\textbf{(5) The day must be repeatable.}
+\[ \sum_{i:\,d_i=a} v_i \;=\; \sum_{i:\,o_i=a} u_i \qquad \forall a\in A \]
+\why{Each airport ends the day with as many aircraft as it started with, so the same
+schedule can be flown again tomorrow.}
+
+\textbf{(6) An aircraft needs time to turn around.}
+\[ t_j \;\ge\; t_i + b_i + \tau_{d_i} \quad\text{whenever } y_{ij}=1, \qquad \forall (i,j)\in R \]
+\why{If one aircraft flies $i$ then $j$, it cannot leave on $j$ before landing from $i$
+and completing the turnaround at that airport. The solver handles this ``if'' directly.
+As a standard linear constraint it reads
+\[ t_j \;\ge\; t_i + b_i + \tau_{d_i} - M_{ij}\,(1-y_{ij}),
+   \qquad M_{ij} = \max\{0,\ (p_i+W) + b_i + \tau_{d_i} - (p_j-W)\}, \]
+where $M_{ij}$ is the smallest value that never cuts off a valid schedule.}
+
+\textbf{(7) The hub can only handle so many movements at once.} For every window start
+$\theta$ (every 5 minutes):
+\begin{align*}
+  \sum_{i:\,o_i=H}\ \sum_{k:\ \theta\,\le\, t_{ik} \,<\, \theta+15} x_{ik} \;&\le\; \kappa
+  && \text{(departures from \HNL)}\\
+  \sum_{i:\,d_i=H}\ \sum_{k:\ \theta\,\le\, t_{ik}+b_i \,<\, \theta+15} x_{ik} \;&\le\; \kappa
+  && \text{(arrivals at \HNL)}
+\end{align*}
+\why{At most $\kappa=4$ departures, and at most 4 arrivals, in any 15-minute window at
+Honolulu. Windows that can never be overloaded are left out.}
+
+\textbf{(8) Every passenger connection must be possible.}
+\[ t_j - t_i - b_i \;\ge\; \mathrm{mct} \qquad \forall (i,j)\in C \]
+\why{Each connecting passenger gets at least 25 minutes at \HNL. There is no upper limit:
+a long wait is still a valid connection, and the objective already pushes it down.}
+
+\textbf{(9) Binary variables.}
+\[ x_{ik},\, y_{ij},\, u_i,\, v_i \in \{0,1\} \]
+
+\begin{panel}{Why no aircraft can be scheduled in a loop}
+Constraints (2) and (3) alone would allow a closed loop of flights with no first or last
+flight. Constraint (6) rules this out: along any chain, each departure is strictly later
+than the one before (block and turnaround times are positive), so a chain can never
+return to its own start. No extra ``subtour'' constraints are needed.
+\end{panel}
+
+% ================================================================
+\section{The full model at a glance}
+\begin{align*}
+\min\quad & \lambda_A \sum_{i\in L} u_i
+           \;+\; \sum_{(i,j)\in C} w_{ij}\,(t_j-t_i-b_i)
+           \;+\; \lambda_D \sum_{i\in L}\sum_{k\in K_i}\lvert t_{ik}-p_i\rvert\,x_{ik}\\[0.3em]
+\text{s.t.}\quad
+& t_i = \textstyle\sum_{k} t_{ik}\,x_{ik},\qquad \sum_{k} x_{ik} = 1
+  && \forall i\in L\\
+& \textstyle\sum_{h} y_{hi} + u_i = 1,\qquad \sum_{j} y_{ij} + v_i = 1
+  && \forall i\in L\\
+& \textstyle\sum_{i:\,o_i=a} u_i \le n_a,\qquad \sum_{i:\,d_i=a} v_i = \sum_{i:\,o_i=a} u_i
+  && \forall a\in A\\
+& t_j \ge t_i + b_i + \tau_{d_i} - M_{ij}(1-y_{ij})
+  && \forall (i,j)\in R\\
+& \text{at most } \kappa \text{ \HNL\ departures / arrivals per 15-min window}
+  && \forall \theta\\
+& t_j - t_i - b_i \ge \mathrm{mct}
+  && \forall (i,j)\in C\\
+& x,\,y,\,u,\,v \text{ binary}
+\end{align*}
+
+\begin{center}
+\begin{tabular}{@{}lr@{\qquad}lr@{}}
+\toprule
+\multicolumn{4}{@{}l}{\textbf{Size of instance M1} (full day, Tuesday 2 Sep 2025)} \\
+\midrule
+Flight legs $|L|$          & 140   & Time variables $x_{ik}$ (25 per leg) & 3{,}500 \\
+Turn arcs $|R|$            & 2{,}976 & Sequencing variables $y_{ij}$       & 2{,}976 \\
+Passenger connections $|C|$ & 132  & Start / end variables $u_i, v_i$    & 280 \\
+Airports $|A|$             & 5     & \textbf{Binary variables in total}  & \textbf{6{,}756} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ================================================================
+\section{Where the data comes from}
+\begin{itemize}\setlength{\itemsep}{0.15em}
+  \item \textbf{Flights, published times, block times:} U.S.\ Bureau of Transportation
+        Statistics (BTS) on-time data, September 2025, Hawaiian Airlines inter-island
+        legs on the chosen day.
+  \item \textbf{Aircraft type:} FAA aircraft registry, matching each tail number to the
+        Boeing 717-200.
+  \item \textbf{Passenger connections $C$ and weights $w_{ij}$:} BTS DB1C ticket coupons
+        (a 40\% sample, scaled by $2.5$ and averaged over 30 days). Each island-to-island
+        market through \HNL\ is assigned to real inbound/outbound flight pairs.
+  \item \textbf{Starting aircraft $n_a$:} where each aircraft actually began the day in the
+        real schedule.
+\end{itemize}
+
+% ================================================================
+\section{How it is solved}
+
+The model is solved with Google OR-Tools CP-SAT in two stages, which makes ``fewest
+aircraft'' the first priority:
+\begin{enumerate}\setlength{\itemsep}{0.15em}
+  \item \textbf{Fleet first.} Minimize $N$ (dropping the waiting term) to find the
+        smallest feasible fleet, $N_{\min}=12$.
+  \item \textbf{Then passengers.} Add $N\le N_{\min}$ and minimize the full objective,
+        starting from the stage-1 schedule.
+\end{enumerate}
+Both stages are warm-started from the airline's real schedule, which is always feasible.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Result on M1} & \textbf{Real schedule} & \textbf{Optimized} \\
+\midrule
+Aircraft used                                 & 15         & \textbf{12} \\
+Connections kept (of 132)                     & 132        & \textbf{132} \\
+Passenger waiting at \HNL\ (pax-min per day)  & 14{,}914   & \textbf{12{,}420} \\
+Average wait per connecting passenger (min)   & 52.4       & \textbf{43.6} \\
+Legs retimed (of 140)                         & 0          & 124 \\
+Total departure shift (min)                   & 0          & 4{,}395 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The optimized schedule uses 3 fewer aircraft \emph{and} cuts connecting-passenger waiting
+by about 17\%. It passes the project's independent checker with no violations.
+
+\begin{panel}{Caveat: good, not proven best}
+This is a strong feasible schedule, not a certified optimum. On the full 140-leg day the
+solver's lower bound stays loose, so it cannot prove that nothing better exists in
+practical time (the original paper did not attempt a proof either). A smaller
+three-island version (\HNL, OGG, KOA) is solved separately to proven
+optimality as a benchmark.
+\end{panel}
+
+\end{document}

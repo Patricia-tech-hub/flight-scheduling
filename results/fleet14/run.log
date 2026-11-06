@@ -1,0 +1,31 @@
+[all] 140 flights, 15 aircraft available, 316 connecting pax/day in 10 markets
+        1s  aircraft 14  objective 357,502  avg wait 46.7  missed 27.6
+       37s  aircraft 14  objective 298,091  avg wait 38.0  missed 14.3
+       69s  aircraft 13  objective 278,808  avg wait 40.2  missed 13.1
+      113s  aircraft 13  objective 278,621  avg wait 39.9  missed 13.1
+      148s  aircraft 13  objective 278,386  avg wait 38.9  missed 13.1
+      205s  aircraft 13  objective 278,302  avg wait 38.9  missed 10.5
+      238s  aircraft 13  objective 277,835  avg wait 38.7  missed 10.5
+      280s  aircraft 13  objective 277,800  avg wait 38.5  missed 10.5
+      324s  aircraft 13  objective 277,779  avg wait 38.4  missed 10.5
+      357s  aircraft 13  objective 277,654  avg wait 38.2  missed 10.5
+      417s  aircraft 13  objective 277,652  avg wait 38.3  missed 10.5
+      878s  aircraft 13  objective 277,643  avg wait 38.3  missed 10.5
+    10572s  aircraft 12  objective 277,566  avg wait 47.2  missed 14.3
+    10602s  aircraft 12  objective 260,215  avg wait 41.3  missed 14.3
+    10635s  aircraft 12  objective 259,470  avg wait 40.9  missed 14.3
+    10675s  aircraft 12  objective 259,408  avg wait 40.8  missed 14.3
+    10705s  aircraft 12  objective 259,299  avg wait 40.8  missed 14.3
+    10796s  aircraft 12  objective 259,260  avg wait 40.8  missed 14.3
+solver: FEASIBLE, 10800s, objective 259,260, bound 20,000, gap 92.3%
+
+                                            real   optimized
+aircraft                                      15          12
+connection wait (pax-min)                17729.8     12320.0
+avg wait per connecting pax (min)           60.0        40.8
+missed connections (pax)                    20.9        14.3
+spacing shortfall (min)                     1937         703
+objective                               332440.8    259257.4
+rule violations                                0           0
+
+wrote /Users/daveedvodonenko/Desktop/optimization_3/results/fleet14/schedule.csv and /Users/daveedvodonenko/Desktop/optimization_3/results/fleet14/kpis.json

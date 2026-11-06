@@ -1,0 +1,25 @@
+[all] 140 flights, 15 aircraft available, 316 connecting pax/day in 10 markets
+        1s  aircraft 12  objective 319,334  avg wait 49.9  missed 14.3
+       33s  aircraft 12  objective 259,470  avg wait 41.1  missed 14.3
+       70s  aircraft 12  objective 259,091  avg wait 40.8  missed 14.3
+      103s  aircraft 12  objective 259,029  avg wait 40.5  missed 14.3
+      489s  aircraft 12  objective 259,006  avg wait 40.4  missed 14.3
+      666s  aircraft 12  objective 259,006  avg wait 40.2  missed 14.3
+     1010s  aircraft 12  objective 259,003  avg wait 40.1  missed 14.3
+     1123s  aircraft 12  objective 258,982  avg wait 39.9  missed 14.3
+     1352s  aircraft 12  objective 258,965  avg wait 40.0  missed 14.3
+     8034s  aircraft 12  objective 258,964  avg wait 39.9  missed 14.3
+     8145s  aircraft 12  objective 258,941  avg wait 39.7  missed 14.3
+     8287s  aircraft 12  objective 258,934  avg wait 39.8  missed 14.3
+solver: FEASIBLE, 10857s, objective 258,934, bound 20,000, gap 92.3%
+
+                                            real   optimized
+aircraft                                      15          12
+connection wait (pax-min)                17729.8     12034.1
+avg wait per connecting pax (min)           60.0        39.8
+missed connections (pax)                    20.9        14.3
+spacing shortfall (min)                     1937         695
+objective                               332440.8    258931.5
+rule violations                                0           0
+
+wrote /Users/daveedvodonenko/Desktop/optimization_3/results/fleet12/schedule.csv and /Users/daveedvodonenko/Desktop/optimization_3/results/fleet12/kpis.json

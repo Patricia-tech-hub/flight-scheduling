@@ -1,0 +1,14 @@
+{
+ "note": "fleet-only model (no passengers), route order kept, 5-min grid; min fleet proven = 11",
+ "optimized": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 11,
+  "spacing_shortfall_min": 3881,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 18594.8,
+  "avg_wait_min": 80.1,
+  "missed_pax": 84.3,
+  "objective": 278241.7
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "instance": "all",
+ "model": "tsn",
+ "settings": {
+  "grid": 10,
+  "day": [
+   330,
+   1350
+  ],
+  "direct": [
+   480,
+   1080
+  ],
+  "mct": 25,
+  "hub_cap": 4,
+  "hub_window": 15,
+  "lam_a": 20000.0,
+  "lam_s": 5.0,
+  "penalty": 240.0,
+  "min_market": 1.0,
+  "fix_aircraft": null,
+  "max_aircraft": null
+ },
+ "time_limit": 300.0,
+ "hint": "results/fleet12/schedule.csv",
+ "solver": {
+  "status": "FEASIBLE",
+  "objective": 422905.01174242416,
+  "bound": 9565.290108225032,
+  "gap": 0.9773819419429087,
+  "wall_time": 300.0028328895569
+ },
+ "optimized": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 15,
+  "spacing_shortfall_min": 4496,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 23114.7,
+  "avg_wait_min": 86.9,
+  "missed_pax": 50.4,
+  "objective": 357696.2
+ },
+ "real": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 15,
+  "spacing_shortfall_min": 1937,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 17729.8,
+  "avg_wait_min": 60.0,
+  "missed_pax": 20.9,
+  "objective": 332440.8
+ }
+}

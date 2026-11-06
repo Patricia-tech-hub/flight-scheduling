@@ -1,0 +1,52 @@
+{
+ "instance": "all",
+ "settings": {
+  "grid": 5,
+  "day": [
+   330,
+   1350
+  ],
+  "direct": [
+   480,
+   1080
+  ],
+  "mct": 25,
+  "hub_cap": 4,
+  "hub_window": 15,
+  "lam_a": 20000.0,
+  "lam_s": 5.0,
+  "penalty": 240.0,
+  "min_market": 1.0,
+  "fix_aircraft": 15
+ },
+ "time_limit": 600.0,
+ "solver": {
+  "status": "FEASIBLE",
+  "objective": 316969.25,
+  "bound": 300210.0,
+  "gap": 0.05287342541902724,
+  "wall_time": 600.010633
+ },
+ "optimized": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 15,
+  "spacing_shortfall_min": 854,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 11167.7,
+  "avg_wait_min": 36.0,
+  "missed_pax": 6.4,
+  "objective": 316966.8
+ },
+ "real": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 15,
+  "spacing_shortfall_min": 1937,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 17729.8,
+  "avg_wait_min": 60.0,
+  "missed_pax": 20.9,
+  "objective": 332440.8
+ }
+}
