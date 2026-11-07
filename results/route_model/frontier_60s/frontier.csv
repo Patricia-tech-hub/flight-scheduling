@@ -1,0 +1,6 @@
+fleet_limit,fleet,spacing_periods,spacing_min,objective,bound,status,seconds,aircraft_in_rotations,gap,implied_alpha
+11,11,853,4265,853.0,15.0,Time limit reached,60,11,0.982,
+12,11,853,4265,853.0,0.0,Time limit reached,60,11,1.0,-0.0
+13,13,0,0,0.0,0.0,Optimal,33,13,0.0,853.0
+14,13,0,0,0.0,0.0,Optimal,0,13,0.0,-0.0
+15,13,0,0,0.0,0.0,Optimal,0,13,0.0,-0.0

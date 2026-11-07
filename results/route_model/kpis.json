@@ -1,0 +1,56 @@
+{
+ "model": "route",
+ "omega": 30,
+ "grid": 5,
+ "fleet": 11,
+ "stage1": {
+  "status": "Optimal",
+  "objective": 11.0,
+  "bound": 11.0,
+  "wall": 18.81569790840149
+ },
+ "stage2": {
+  "status": "Time limit reached",
+  "objective": 853.0,
+  "bound": 15.0,
+  "wall": 60.04682278633118
+ },
+ "optimized": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 11,
+  "spacing_shortfall_min": 4541,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 22779.6,
+  "avg_wait_min": 80.6,
+  "missed_pax": 33.9,
+  "objective": 273630.1
+ },
+ "real": {
+  "feasible": false,
+  "violations": [
+   "turnaround too short HA143 -> HA154",
+   "turnaround too short HA233 -> HA214",
+   "turnaround too short HA222 -> HA241",
+   "turnaround too short HA273 -> HA274",
+   "turnaround too short HA523 -> HA534",
+   "turnaround too short HA373 -> HA354",
+   "turnaround too short HA272 -> HA271",
+   "turnaround too short HA353 -> HA334",
+   "turnaround too short HA173 -> HA174",
+   "turnaround too short HA503 -> HA514",
+   "turnaround too short HA142 -> HA119",
+   "turnaround too short HA349 -> HA284",
+   "turnaround too short HA553 -> HA574",
+   "turnaround too short HA113 -> HA114",
+   "turnaround too short HA322 -> HA321"
+  ],
+  "aircraft": 15,
+  "spacing_shortfall_min": 1937,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 17729.8,
+  "avg_wait_min": 60.0,
+  "missed_pax": 20.9,
+  "objective": 332440.8
+ }
+}

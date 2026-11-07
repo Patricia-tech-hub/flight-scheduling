@@ -1,0 +1,28 @@
+{
+ "model": "route",
+ "omega": 30,
+ "grid": 5,
+ "solve": {
+  "fleet_limit": 12,
+  "fleet": 12,
+  "spacing_periods": 0,
+  "spacing_min": 0,
+  "objective": 0.0,
+  "bound": 0.0,
+  "status": "Optimal",
+  "seconds": 2573,
+  "aircraft_in_rotations": 12,
+  "gap": 0.0
+ },
+ "evaluated": {
+  "feasible": true,
+  "violations": [],
+  "aircraft": 12,
+  "spacing_shortfall_min": 321,
+  "connecting_pax": 316.5,
+  "wait_pax_min": 15535.3,
+  "avg_wait_min": 54.9,
+  "missed_pax": 33.3,
+  "objective": 265130.4
+ }
+}

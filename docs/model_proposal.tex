@@ -36,14 +36,17 @@
 
 \newcommand{\why}[1]{\par{\small\color{muted}#1}\par}
 \newcommand{\ap}[1]{\textup{#1}}   % airport code, upright in math too
+\newcommand{\Fin}{F^{\mathrm{in}}}
+\newcommand{\Fout}{F^{\mathrm{out}}}
 
 % ---------------------------------------------------------------- document
 \begin{document}
 
 \begin{center}
   {\sffamily\LARGE\bfseries\color{ink} Hawaiian Inter-Island Flight Scheduling}\\[0.4em]
-  {\sffamily\large Model proposal: decisions and objective}\\[0.6em]
-  {\small\color{muted} Draft for discussion \quad$\cdot$\quad constraints to follow}
+  {\sffamily\large Model formulation, solution method and results}\\[0.6em]
+  {\small\color{muted} Implemented in \texttt{scheduler/model.py} (CP-SAT) \quad$\cdot$\quad
+   planning day 2 September 2025}
 \end{center}
 \vspace{0.3em}
 {\color{boxline}\hrule height 0.8pt}
@@ -55,36 +58,43 @@ The day's flights are known: which routes are flown and how many times, taken fr
 real September 2025 schedule. \textbf{When} each flight departs is \emph{not} taken from
 history. The model builds the day from scratch: it sets every departure time, decides
 which aircraft flies which flights, and routes connecting passengers through Honolulu
-(\ap{HNL}). The result is compared with the real schedule afterwards.
+(\ap{HNL}). The result is compared with the real schedule afterwards, using an
+independent checker (\texttt{scheduler/evaluate.py}) that scores any schedule with the
+same rules and objective.
 
 \begin{panel}{Goals, in priority order}
 \begin{enumerate}\setlength{\itemsep}{0pt}
   \item Fly the day's flights with \textbf{as few aircraft as possible}.
   \item Then \textbf{minimize the time connecting passengers wait} at Honolulu,
-        penalizing connections that cannot be made at all.
+        penalizing connections that cannot be made at all, and keep flights on each
+        route \textbf{spread over the day}.
 \end{enumerate}
 \end{panel}
 
 % ================================================================
-\section{Given}
+\section{Sets and data}
 
 \begin{center}
 \begin{tabularx}{\linewidth}{@{}>{$}l<{$}X@{}}
 \toprule
 A & Airports \{\ap{HNL}, \ap{OGG}, \ap{LIH}, \ap{KOA}, \ap{ITO}\}; hub $H=\ap{HNL}$. \\
-F & Flights to operate (140 on a typical day). Flight $i$ flies $o_i \to d_i$ with block time $b_i$. Most touch \ap{HNL}; 16 are direct island-to-island hops. \\
-T & Allowed departure times: a grid of slots within operating hours, e.g.\ every 5 or 10 minutes from 05:30 to 22:00. \\
-n_a & Aircraft parked at airport $a$ at the start of the day ($\sum_a n_a = 15$, the real 717 fleet). \\
-\tau_a & Minimum aircraft turnaround at airport $a$ ($\approx 30$ min). \\
-\mathrm{mct} & Minimum connection time for passengers at \ap{HNL} (25 min). \\
-q_{XY} & Connecting passengers per day from island $X$ to island $Y$ via \ap{HNL} (Section~\ref{sec:demand}). \\
-P & Penalty for a missed connection, in minutes of waiting (e.g.\ 240). \\
+F & Flights to operate: 140 Boeing 717 flights on 2 Sep 2025. Flight $i$ flies $o_i \to d_i$ with block time $b_i$ (minutes). \\
+F^{D}\subset F & Direct island-to-island hops (neither end is \ap{HNL}): 16 flights. \\
+\Fin_X,\ \Fout_Y & Flights $X\to\ap{HNL}$ and $\ap{HNL}\to Y$. \\
+R & Routes $(o,d)$: 16. Route $r$ has $n_r$ flights, labelled $r_1,\dots,r_{n_r}$ in the order of their real departure times (a labelling only). \\
+\midrule
+\delta & Time grid: departures are multiples of $\delta = 5$ min. \\
+[e_i,\ \ell_i] & Operating window: depart at or after $e_i$, arrive at or before $\ell_i$. 05:30--22:30 for flights touching \ap{HNL}; 08:00--18:00 for $i\in F^D$. (The real day runs 05:36--22:17; its direct hops 08:10--17:39.) \\
+\tau_a & Minimum aircraft turnaround at airport $a$, applied where the aircraft lands: \ap{HNL} 35, \ap{OGG} 30, \ap{KOA} 30, \ap{ITO} 29, \ap{LIH} 28 min. \\
+n_a & Aircraft parked at $a$ at the start of the day (where the real tails started): \ap{HNL} 8, \ap{OGG} 2, \ap{LIH} 2, \ap{KOA} 2, \ap{ITO} 1 (15 in total). \\
+C_H,\ W & Hub capacity: at most $C_H = 4$ \ap{HNL} departures, and at most 4 arrivals, in any $W = 15$-minute window (the real day's peak). \\
+\mathrm{mct} & Minimum passenger connection time at \ap{HNL}: 25 min. \\
+q_{XY} & Connecting passengers per day $X\to\ap{HNL}\to Y$ (Section~\ref{sec:demand}). \\
+g_r & Target gap between consecutive flights on route $r$: window length$/n_r$ (e.g.\ \ap{HNL}--\ap{OGG}, 21 flights: 49 min). \\
+\lambda_A,\ \lambda_S,\ P & Objective weights: 20{,}000 per aircraft, 5 per minute of spacing shortfall, 240 per missed connecting passenger (all in passenger-minutes). \\
 \bottomrule
 \end{tabularx}
 \end{center}
-
-Useful subsets: $F^{\mathrm{in}}_X$ = flights $X\to\ap{HNL}$, and
-$F^{\mathrm{out}}_Y$ = flights $\ap{HNL}\to Y$.
 
 % ================================================================
 \section{Connecting demand}\label{sec:demand}
@@ -92,8 +102,9 @@ $F^{\mathrm{out}}_Y$ = flights $\ap{HNL}\to Y$.
 From the BTS DB1C ticket sample (September 2025, a 40\% sample, scaled $\times 2.5$ and
 $\div 30$ days): each ticket is cut into one-way trips at the points where the passenger
 stays or leaves the islands, and each trip counts as first island airport $\to$ last
-island airport. Of about 11{,}400 passengers a day, \textbf{317 connect at \ap{HNL}}
-between two other islands:
+island airport. Of about 11{,}400 passengers a day, \textbf{316 connect at \ap{HNL}}
+between two other islands in the 10 markets used (\ap{ITO}\,$\leftrightarrow$\,\ap{KOA},
+both on the Big Island, is below 1 passenger a day and dropped):
 
 \begin{center}
 \begin{tabular}{@{}lr@{\qquad\qquad}lr@{}}
@@ -109,12 +120,12 @@ between two other islands:
 \end{tabular}
 \end{center}
 
-\ap{ITO}\,$\leftrightarrow$\,\ap{KOA} is negligible (both on the Big Island). Each market's
-demand is \textbf{split evenly over that day's flights from $X$ into Honolulu}:
+Each market's demand is \textbf{split evenly over that day's flights from $X$ into Honolulu}:
 \[
-  q_{iY} \;=\; \frac{q_{XY}}{|F^{\mathrm{in}}_X|} \qquad \text{for each } i\in F^{\mathrm{in}}_X ,
+  q_{iY} \;=\; \frac{q_{XY}}{|\Fin_X|} \qquad \text{for each } i\in \Fin_X ,
 \]
-so $q_{iY}$ is the number of passengers on arriving flight $i$ who continue to $Y$.
+so $q_{iY}$ is the number of passengers on arriving flight $i$ who continue to $Y$. This
+gives 161 passenger groups $(i,Y)$.
 
 % ================================================================
 \section{Decision variables}
@@ -122,68 +133,165 @@ so $q_{iY}$ is the number of passengers on arriving flight $i$ who continue to $
 \begin{center}
 \begin{tabularx}{\linewidth}{@{}>{$}l<{$}X@{}}
 \toprule
-t_i \in T & Departure time of flight $i$. It arrives at $t_i + b_i$. \\
-y_{ij}\in\{0,1\} & $1$ if the aircraft that flies $i$ flies $j$ next (only when $d_i = o_j$). \\
-u_i\in\{0,1\} & $1$ if flight $i$ is an aircraft's first flight of the day. \\
-v_i\in\{0,1\} & $1$ if flight $i$ is an aircraft's last flight of the day. \\
-z_{ij}\in\{0,1\} & $1$ if passengers arriving on $i\in F^{\mathrm{in}}_X$ continue on $j\in F^{\mathrm{out}}_Y$. \\
-m_{iY}\in\{0,1\} & $1$ if passengers on $i$ heading to $Y$ have no connection that day (missed). \\
+t_i \in T_i & Departure time of flight $i$, with $T_i=\{t\in\delta\mathbb{Z} : t\ge e_i,\ t+b_i\le \ell_i\}$. It arrives at $t_i + b_i$. \\
+y_{ij}\in\{0,1\} & $1$ if the aircraft that flies $i$ flies $j$ next. Defined only for $(i,j)\in E$: $d_i = o_j$ and $j$ can still leave after $i$ at its earliest ($\min T_i + b_i + \tau_{d_i} \le \max T_j$); about 5{,}500 pairs. \\
+u_i,\ v_i\in\{0,1\} & $1$ if flight $i$ is an aircraft's first / last flight of the day. \\
+z_{ij}\in\{0,1\} & $1$ if group $(i,Y)$ ($i\in\Fin_X$) continues on $j\in O_{iY}$, where $O_{iY}\subseteq\Fout_Y$ are the onward flights that could leave at least mct after $i$ lands. \\
+m_{iY}\in\{0,1\} & $1$ if group $(i,Y)$ has no connection (missed). \\
+w_{iY}\ge 0 & Wait at \ap{HNL} of group $(i,Y)$, in minutes. \\
+s_{r,k}\in[0,g_r] & Spacing shortfall between the $k$-th and $(k{+}1)$-th flight on route $r$. \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-Derived quantities:
-\begin{align*}
-  N &= \textstyle\sum_{i\in F} u_i
-     && \text{number of aircraft used (one per first flight)},\\
-  w_{iY} &= \textstyle\sum_{j\in F^{\mathrm{out}}_Y} z_{ij}\,\bigl(t_j - t_i - b_i\bigr)
-     && \text{wait at \ap{HNL} for passengers on $i$ bound for $Y$}.
-\end{align*}
-For each arriving flight $i$ and destination $Y$, exactly one of the following holds: one
-onward flight is chosen ($\sum_j z_{ij} = 1$), or the connection is missed ($m_{iY}=1$).
-The product $z_{ij}\,t_j$ in $w_{iY}$ will be linearized when the constraints are written.
+% ================================================================
+\section{Model}
+
+\begin{panel}{Objective}
+\[
+  \min\quad \lambda_A \sum_{i\in F} u_i
+  \;+\; \lambda_S \sum_{r\in R}\sum_{k=1}^{n_r-1} s_{r,k}
+  \;+\; \sum_{(i,Y)} q_{iY}\,\bigl(w_{iY} + P\, m_{iY}\bigr)
+\]
+\end{panel}
+\why{$\sum_i u_i$ is the number of aircraft used. With $\lambda_A = 20{,}000$ one aircraft
+outweighs all the waiting in any schedule found (at most $\approx 19{,}000$ passenger-minutes
+a day), so the objective is effectively lexicographic: fewest aircraft first.}
+
+\subsection*{Constraints}
+
+\textbf{Aircraft rotations.} Every flight has exactly one predecessor or is a first
+flight, and exactly one successor or is a last flight:
+\begin{align}
+  \sum_{h:(h,i)\in E} y_{hi} + u_i &= 1, \qquad
+  \sum_{j:(i,j)\in E} y_{ij} + v_i = 1 && \forall i\in F. \label{c:flow}
+\end{align}
+
+\textbf{Start and end positions.} No more aircraft start at an airport than are parked
+there, and every aircraft ends the day where an aircraft started (so the day repeats):
+\begin{align}
+  \sum_{i:\,o_i=a} u_i \;\le\; n_a, \qquad
+  \sum_{i:\,d_i=a} v_i \;=\; \sum_{i:\,o_i=a} u_i && \forall a\in A. \label{c:start}
+\end{align}
+
+\textbf{Turnaround.} If $j$ follows $i$ on the same aircraft, it leaves after $i$ lands
+plus the turnaround of the landing airport:
+\begin{align}
+  y_{ij} = 1 \;\Rightarrow\; t_j \;\ge\; t_i + b_i + \tau_{d_i} && \forall (i,j)\in E. \label{c:turn}
+\end{align}
+
+\textbf{Operating hours.} $t_i \in T_i$ for all $i$ (domain of the variable).
+
+\textbf{Hub capacity.} In every 15-minute window at most 4 \ap{HNL} departures and at most
+4 \ap{HNL} arrivals:
+\begin{align}
+  \bigl|\{ i : o_i = H,\ \sigma \le t_i < \sigma + W \}\bigr| &\le C_H && \forall \sigma, \label{c:hub}\\
+  \bigl|\{ i : d_i = H,\ \sigma \le t_i + b_i < \sigma + W \}\bigr| &\le C_H && \forall \sigma. \notag
+\end{align}
+
+\textbf{Route order and spacing.} Flights on a route keep their labelled order (this only
+removes symmetric copies of the same timetable), and each gap shorter than the target
+$g_r$ counts as shortfall:
+\begin{align}
+  t_{r_{k+1}} \ge t_{r_k}, \qquad
+  s_{r,k} \;\ge\; g_r - \bigl(t_{r_{k+1}} - t_{r_k}\bigr) && \forall r,\ k=1,\dots,n_r-1. \label{c:space}
+\end{align}
+
+\textbf{Passenger connections.} Each group takes one onward flight or is missed; a chosen
+flight must leave at least mct after arrival, and the wait is measured to that flight:
+\begin{align}
+  \sum_{j\in O_{iY}} z_{ij} + m_{iY} &= 1 && \forall (i,Y), \label{c:one}\\
+  z_{ij} = 1 \;\Rightarrow\; t_j \ge t_i + b_i + \mathrm{mct}
+     \ \text{ and }\ w_{iY} \ge t_j - t_i - b_i && \forall (i,Y),\ j\in O_{iY}, \label{c:conn}\\
+  m_{iY} = 0 \;\Rightarrow\; w_{iY} \ge \mathrm{mct} && \forall (i,Y). \label{c:floor}
+\end{align}
+\why{Because waiting is minimized, a group takes the earliest onward flight it can make;
+no separate ``next flight'' rule is needed. The model could also declare a group missed
+when a flight exists, but that only pays when the wait would exceed $P = 240$ min.
+Constraint~\eqref{c:floor} is implied by \eqref{c:conn} and is added only to help the solver.}
+
+\textbf{Fleet limit (optional).} For fleet studies: $\sum_i u_i \le \bar N$ or $= \bar N$.
 
 % ================================================================
-\section{Objective}
+\section{Solution method}
 
-\textbf{Lexicographic: aircraft first, then passengers.}
-\begin{align*}
-  \text{Stage 1:}\quad & \min\ N = \sum_{i\in F} u_i \qquad\Longrightarrow\ N^{*} \\[0.4em]
-  \text{Stage 2:}\quad & \min\ \sum_{X\neq Y}\ \sum_{i\in F^{\mathrm{in}}_X} q_{iY}\,
-        \Bigl(\, w_{iY} \;+\; P\, m_{iY} \Bigr)
-        \qquad \text{s.t. } N \le N^{*}
-\end{align*}
-\why{Equivalently, one combined objective $\lambda N + \sum q_{iY}(w_{iY} + P\,m_{iY})$ with
-$\lambda$ larger than any achievable total waiting.}
+The model is solved with Google OR-Tools CP-SAT (version 9.15, 12 threads). The
+``$\Rightarrow$'' constraints \eqref{c:turn}, \eqref{c:conn}, \eqref{c:floor} are written as
+conditional (reified) linear constraints, the hub windows \eqref{c:hub} as a cumulative
+constraint over 15-minute intervals, and the objective is scaled by 100 to integers.
+Size on the full day: about 5{,}500 aircraft-connection variables $y_{ij}$, 161 passenger
+groups, 140 departure times.
 
+\begin{panel}{How the 12-aircraft schedule was obtained}
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item Starting point: the real Hawaiian schedule (15 aircraft), passed as a warm start.
+  \item Three chained runs with a fleet cap $\sum_i u_i\le 14$, then $13$, then $12$, three
+        hours each; each run starts from the previous run's best schedule. 13 aircraft were
+        reached after 69 s, 12 after about 2 h 56 min.
+  \item A final 25-minute run with exactly 12 aircraft found no further improvement.
+\end{enumerate}
+Every schedule was re-checked by the independent checker: 0 rule violations.
+\end{panel}
+
+% ================================================================
+\section{Results}
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \textbf{Real (HA)} & \textbf{Opt.\ 15 ac} & \textbf{Opt.\ 12 ac} & \textbf{Opt.\ 11 ac} \\
+\midrule
+Aircraft                                   & 15      & 15      & \textbf{12} & 11 \\
+Block hours per aircraft                   & 7.0     & 7.0     & 8.7     & 9.5 \\
+Avg wait per connecting pax (min) & 60.0    & 36.0    & 39.8    & 56.4 \\
+Missed connections (pax/day) & 20.9    & 6.4     & 14.3    & 82.0 \\
+Spacing shortfall (min)                    & 1{,}937 & 854     & 695     & 2{,}916 \\
+Turns with $\le 5$ min to spare            & 50\%    & 31\%    & 62\%    & 82\% \\
+Flights within 30 min of real time         & 100\%   & 61\%    & 50\%    & 16\% \\
+\midrule
+Objective                                  & 332{,}441 & 316{,}967 & \textbf{258{,}931} & 267{,}496 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The best schedule flies the day with \textbf{12 aircraft instead of 15}, and connecting
+passengers still wait a third less than in the real schedule (39.8 vs 60.0 min) with
+fewer missed connections (14.3 vs 20.9 a day). The 11-aircraft schedule is feasible but
+worse overall: its last \ap{HNL}$\to$\ap{OGG} flight leaves at 18:10, so evening
+connections to Maui are lost.
+
+\subsection*{How good is the 12-aircraft schedule?}
 \begin{itemize}\setlength{\itemsep}{0.2em}
-  \item \textbf{Aircraft.} Each first flight of the day is one aircraft, so $N$ is the fleet used.
-  \item \textbf{Waiting.} Passenger-minutes spent at \ap{HNL} between arriving and
-        departing. Because waiting is minimized, the model automatically picks the
-        \emph{earliest} onward flight that can be made; no separate ``next flight'' rule is needed.
-  \item \textbf{Missed connections.} Each stranded passenger costs $P$ minutes. This keeps
-        the model feasible when, for example, the last arrival of the day has no onward flight.
-  \item \textbf{No link to historical times.} Nothing in the objective rewards staying
-        close to the real timetable. History is used only for the comparison afterwards.
+  \item \textbf{Minimum fleet.} A separate time-space network model (flights, turnarounds,
+        hours and hub limit only; \texttt{scheduler/model\_tsn.py}) proves that \textbf{11
+        aircraft is the minimum} on the 5-minute grid: 10 is impossible.
+  \item \textbf{13 or more aircraft cannot win.} 13 aircraft alone cost 260{,}000, more than
+        the whole objective of the 12-aircraft schedule. This is certain for any
+        $\lambda_A$ above 18{,}931 (the schedule's waiting, missed and spacing cost). In the
+        schedules found, going from 12 to 15 aircraft saves only about 2{,}000
+        passenger-minutes a day, so extra aircraft would only pay for $\lambda_A$ that low.
+  \item \textbf{Within 12 aircraft.} The CP-SAT bound proves the schedule is within
+        \textbf{3.6\%} of the best 12-aircraft schedule (objective $\ge 249{,}508$). The
+        relaxation of the network model proves the overall optimum is at least
+        222{,}159, i.e.\ the schedule is within 14\% of the best possible with any fleet.
+  \item \textbf{Open.} Whether some 11-aircraft schedule beats it: it would need waiting,
+        missed and spacing costs below 38{,}931 combined (ours: 47{,}496).
 \end{itemize}
 
 % ================================================================
-\section{Open choices}
+\section{Limitations}
 
 \begin{enumerate}\setlength{\itemsep}{0.35em}
-  \item \textbf{Time grid.} 5-minute slots are precise; 10--15-minute slots make the model
-        much smaller. Free times make this choice matter far more than before.
-  \item \textbf{Keeping flights spread out.} Only $\sim$3\% of passengers connect; the other
-        97\% fly nonstop and are invisible to this objective. Without a rule, the model
-        may bunch flights on a route together. Proposal: handle it with a \emph{constraint}
-        (e.g.\ a maximum gap between flights on the same route, or a minimum number of
-        flights per part of the day) and keep the objective as above.
-  \item \textbf{Missed connections.} Penalty $P$ (proposed), or forbid misses outright.
-  \item \textbf{Demand split.} Even over arriving flights (proposed), or weighted toward
-        the times of day people actually fly.
-  \item \textbf{Demand level.} The ticket file excludes international itineraries, so
-        demand is probably 10--20\% low. This matters little for this objective, which
-        compares markets against each other, but would matter for seat-capacity limits.
+  \item \textbf{No delay buffer.} Turnarounds are planned at their minimum; 62\% of turns in
+        the 12-aircraft schedule have at most 5 minutes to spare, against 50\% in reality.
+  \item \textbf{Longer aircraft days.} The optimized schedules use the full 05:30--22:30
+        window (average aircraft day 16.0 h against 13.4 h in reality). Maintenance and
+        crew rules, which the model does not include, would limit this.
+  \item \textbf{Non-connecting passengers.} Only $\sim$3\% of passengers connect; the other
+        97\% are represented only through the spacing penalty.
+  \item \textbf{Demand.} The ticket file excludes international itineraries, so connecting
+        demand is probably 10--20\% low; demand is split evenly over a market's flights.
+  \item \textbf{Time grid.} 5-minute slots; results are optimal at most for that grid.
 \end{enumerate}
 
 \end{document}
