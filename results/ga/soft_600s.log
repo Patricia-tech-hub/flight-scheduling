@@ -1,0 +1,18 @@
+mode     M  K  seed  best_spacing  seconds  pop  children  pct_fit_after_crossover  pct_repaired  replaced  pop_best  pop_mean  pop_pct_within_K
+soft 100.0 11     0         789.0    600.0   40     58483                      0.0           0.0      1306     244.0     244.0               0.0
+soft 100.0 11     1         776.0    600.0   40     58157                      0.0           0.0      1133     310.0     310.0               0.0
+soft 100.0 11     2         775.0    600.0   40     60027                      0.0           0.0      1233     300.0     300.0               0.0
+soft 100.0 11     3         761.0    600.0   40     61302                      0.0           0.0      1174     304.0     304.0               0.0
+soft 300.0 11     0         484.0    600.0   40     53958                     39.0          15.1      2066     484.0     484.0             100.0
+soft 300.0 11     1         475.0    600.0   40     49177                     27.7          12.1      1227     475.0     475.0             100.0
+soft 300.0 11     2         457.0    600.0   40     49750                     35.0          13.4      1338     457.0     457.0             100.0
+soft 300.0 11     3         501.0    600.0   40     53046                     35.2          13.8      1124     501.0     501.0             100.0
+M=100 K=11 seed=0 improvements (sec, spacing): []
+M=100 K=11 seed=1 improvements (sec, spacing): []
+M=100 K=11 seed=2 improvements (sec, spacing): [(0.1, 775)]
+M=100 K=11 seed=3 improvements (sec, spacing): [(0.1, 761)]
+M=300 K=11 seed=0 improvements (sec, spacing): [(424.9, 491), (425.6, 488), (425.9, 487), (429.3, 486), (430.0, 485), (459.9, 484)]
+M=300 K=11 seed=1 improvements (sec, spacing): [(193.7, 481), (194.5, 479), (196.3, 478), (196.7, 477), (198.7, 476), (219.4, 475)]
+M=300 K=11 seed=2 improvements (sec, spacing): [(216.6, 463), (217.1, 462), (221.1, 460), (265.0, 459), (269.5, 458), (285.5, 457)]
+M=300 K=11 seed=3 improvements (sec, spacing): [(152.4, 507), (189.9, 506), (202.4, 505), (208.7, 503), (212.1, 502), (481.0, 501)]
+wrote /Users/daveedvodonenko/Desktop/optimization_3/results/ga/600s_soft_M100-300/runs.csv
