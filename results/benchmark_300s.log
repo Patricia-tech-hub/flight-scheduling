@@ -1,0 +1,389 @@
+
+  day                 label  flights  real_fleet  K_min  K_min_proven  start_spacing  seconds
+   M1             Tue 09-02      140          15     11          True            853       19
+   M3             Tue 09-16      140          16     11          True            797        7
+D0901 Mon 09-01 (Labor Day)      136          17     11          True            701        6
+D0903             Wed 09-03      136          16     11          True            977        5
+D0905             Fri 09-05      148          17     12          True            801        5
+D0906             Sat 09-06      137          17     11          True           1012        5
+D0907             Sun 09-07      139          16     11          True            988        4
+
+252 runs, 0 already done, 252 to go (~160 min on 8 workers)
+[1/252] M1 K=11 SA seed 0: spacing 132
+[2/252] M1 K=11 SA seed 2: spacing 135
+[3/252] M1 K=11 SA seed 1: spacing 157
+[4/252] M1 K=11 ACO seed 0: spacing 321
+[5/252] M1 K=11 ACO seed 1: spacing 393
+[6/252] M1 K=11 GA seed 1: spacing 493
+[7/252] M1 K=11 GA seed 0: spacing 430
+[8/252] M1 K=11 GA seed 2: spacing 426
+[9/252] M1 K=12 SA seed 0: spacing 11
+[10/252] M1 K=12 SA seed 1: spacing 1
+[11/252] M1 K=12 SA seed 2: spacing 2
+[12/252] M1 K=11 ACO seed 2: spacing 254
+[13/252] M1 K=12 ACO seed 0: spacing 78
+[14/252] M1 K=12 GA seed 0: spacing 99
+[15/252] M1 K=12 GA seed 1: spacing 64
+[16/252] M1 K=12 GA seed 2: spacing 121
+[17/252] M1 K=13 SA seed 0: spacing 0
+[18/252] M1 K=12 ACO seed 1: spacing 64
+[19/252] M1 K=13 SA seed 1: spacing 0
+[20/252] M1 K=12 ACO seed 2: spacing 74
+[21/252] M1 K=13 SA seed 2: spacing 0
+[22/252] M1 K=13 GA seed 0: spacing 13
+[23/252] M1 K=13 GA seed 1: spacing 12
+[24/252] M1 K=13 GA seed 2: spacing 16
+[25/252] M1 K=14 SA seed 0: spacing 0
+[26/252] M1 K=13 ACO seed 0: spacing 18
+[27/252] M1 K=13 ACO seed 1: spacing 33
+[28/252] M1 K=13 ACO seed 2: spacing 13
+[29/252] M1 K=14 SA seed 1: spacing 0
+[30/252] M1 K=14 SA seed 2: spacing 0
+[31/252] M1 K=14 GA seed 0: spacing 0
+[32/252] M1 K=14 GA seed 1: spacing 3
+[33/252] M1 K=14 ACO seed 1: spacing 8
+[34/252] M1 K=14 ACO seed 0: spacing 7
+[35/252] M1 K=14 ACO seed 2: spacing 1
+[36/252] M3 K=11 SA seed 0: spacing 165
+[37/252] M1 K=14 GA seed 2: spacing 5
+[38/252] M3 K=11 SA seed 1: spacing 243
+[39/252] M3 K=11 SA seed 2: spacing 237
+[40/252] M3 K=11 GA seed 0: spacing 431
+[41/252] M3 K=11 ACO seed 0: spacing 317
+[42/252] M3 K=11 ACO seed 1: spacing 370
+[43/252] M3 K=11 GA seed 1: spacing 537
+[44/252] M3 K=11 GA seed 2: spacing 457
+[45/252] M3 K=11 ACO seed 2: spacing 437
+[46/252] M3 K=12 SA seed 0: spacing 13
+[47/252] M3 K=12 SA seed 1: spacing 6
+[48/252] M3 K=12 SA seed 2: spacing 9
+[49/252] M3 K=12 ACO seed 0: spacing 95
+[50/252] M3 K=12 GA seed 0: spacing 113
+[51/252] M3 K=12 ACO seed 1: spacing 111
+[52/252] M3 K=12 ACO seed 2: spacing 86
+[53/252] M3 K=12 GA seed 1: spacing 82
+[54/252] M3 K=12 GA seed 2: spacing 109
+[55/252] M3 K=13 SA seed 0: spacing 6
+[56/252] M3 K=13 SA seed 1: spacing 0
+[57/252] M3 K=13 SA seed 2: spacing 0
+[58/252] M3 K=13 ACO seed 0: spacing 29
+[59/252] M3 K=13 GA seed 1: spacing 24
+[60/252] M3 K=13 ACO seed 1: spacing 26
+[61/252] M3 K=13 GA seed 0: spacing 26
+[62/252] M3 K=13 GA seed 2: spacing 34
+[63/252] M3 K=13 ACO seed 2: spacing 24
+[64/252] M3 K=14 SA seed 0: spacing 0
+[65/252] M3 K=14 SA seed 1: spacing 0
+[66/252] M3 K=14 SA seed 2: spacing 0
+[67/252] M3 K=14 ACO seed 0: spacing 4
+[68/252] M3 K=14 GA seed 0: spacing 5
+[69/252] M3 K=14 GA seed 1: spacing 2
+[70/252] M3 K=14 GA seed 2: spacing 2
+[71/252] M3 K=14 ACO seed 1: spacing 0
+[72/252] M3 K=14 ACO seed 2: spacing 10
+[73/252] D0901 K=11 SA seed 0: spacing 60
+[74/252] D0901 K=11 SA seed 1: spacing 40
+[75/252] D0901 K=11 SA seed 2: spacing 47
+[76/252] D0901 K=11 ACO seed 0: spacing 155
+[77/252] D0901 K=11 GA seed 0: spacing 169
+[78/252] D0901 K=11 GA seed 2: spacing 236
+[79/252] D0901 K=11 GA seed 1: spacing 226
+[80/252] D0901 K=11 ACO seed 1: spacing 158
+[81/252] D0901 K=11 ACO seed 2: spacing 176
+[82/252] D0901 K=12 SA seed 0: spacing 16
+[83/252] D0901 K=12 SA seed 1: spacing 13
+[84/252] D0901 K=12 SA seed 2: spacing 12
+[85/252] D0901 K=12 ACO seed 0: spacing 63
+[86/252] D0901 K=12 GA seed 2: spacing 50
+[87/252] D0901 K=12 GA seed 0: spacing 48
+[88/252] D0901 K=12 GA seed 1: spacing 49
+[89/252] D0901 K=12 ACO seed 1: spacing 65
+[90/252] D0901 K=12 ACO seed 2: spacing 71
+[91/252] D0901 K=13 SA seed 0: spacing 0
+[92/252] D0901 K=13 SA seed 1: spacing 1
+[93/252] D0901 K=13 SA seed 2: spacing 12
+[94/252] D0901 K=13 GA seed 0: spacing 9
+[95/252] D0901 K=13 GA seed 2: spacing 17
+[96/252] D0901 K=13 GA seed 1: spacing 29
+[97/252] D0901 K=13 ACO seed 0: spacing 14
+[98/252] D0901 K=13 ACO seed 1: spacing 23
+[99/252] D0901 K=13 ACO seed 2: spacing 28
+[100/252] D0901 K=14 SA seed 0: spacing 0
+[101/252] D0901 K=14 SA seed 1: spacing 0
+[102/252] D0901 K=14 SA seed 2: spacing 0
+[103/252] D0901 K=14 GA seed 0: spacing 2
+[104/252] D0901 K=14 GA seed 1: spacing 2
+[105/252] D0901 K=14 ACO seed 0: spacing 2
+[106/252] D0901 K=14 GA seed 2: spacing 4
+[107/252] D0901 K=14 ACO seed 1: spacing 3
+[108/252] D0901 K=14 ACO seed 2: spacing 7
+[109/252] D0903 K=11 SA seed 0: spacing 79
+[110/252] D0903 K=11 SA seed 1: spacing 90
+[111/252] D0903 K=11 SA seed 2: spacing 53
+[112/252] D0903 K=11 GA seed 0: spacing 342
+[113/252] D0903 K=11 GA seed 1: spacing 280
+[114/252] D0903 K=11 ACO seed 0: spacing 239
+[115/252] D0903 K=11 ACO seed 1: spacing 246
+[116/252] D0903 K=11 GA seed 2: spacing 344
+[117/252] D0903 K=11 ACO seed 2: spacing 250
+[118/252] D0903 K=12 SA seed 0: spacing 8
+[119/252] D0903 K=12 SA seed 1: spacing 16
+[120/252] D0903 K=12 SA seed 2: spacing 17
+[121/252] D0903 K=12 ACO seed 0: spacing 97
+[122/252] D0903 K=12 GA seed 1: spacing 27
+[123/252] D0903 K=12 GA seed 0: spacing 104
+[124/252] D0903 K=12 ACO seed 1: spacing 55
+[125/252] D0903 K=12 GA seed 2: spacing 45
+[126/252] D0903 K=12 ACO seed 2: spacing 94
+[127/252] D0903 K=13 SA seed 0: spacing 4
+[128/252] D0903 K=13 SA seed 1: spacing 0
+[129/252] D0903 K=13 SA seed 2: spacing 4
+[130/252] D0903 K=13 ACO seed 0: spacing 12
+[131/252] D0903 K=13 GA seed 1: spacing 15
+[132/252] D0903 K=13 GA seed 0: spacing 31
+[133/252] D0903 K=13 GA seed 2: spacing 5
+[134/252] D0903 K=13 ACO seed 1: spacing 23
+[135/252] D0903 K=13 ACO seed 2: spacing 27
+[136/252] D0903 K=14 SA seed 0: spacing 0
+[137/252] D0903 K=14 SA seed 1: spacing 0
+[138/252] D0903 K=14 SA seed 2: spacing 0
+[139/252] D0903 K=14 GA seed 1: spacing 4
+[140/252] D0903 K=14 GA seed 0: spacing 0
+[141/252] D0903 K=14 GA seed 2: spacing 4
+[142/252] D0903 K=14 ACO seed 0: spacing 4
+[143/252] D0903 K=14 ACO seed 1: spacing 8
+[144/252] D0903 K=14 ACO seed 2: spacing 0
+[145/252] D0905 K=12 SA seed 0: spacing 39
+[146/252] D0905 K=12 SA seed 1: spacing 65
+[147/252] D0905 K=12 SA seed 2: spacing 71
+[148/252] D0905 K=12 GA seed 1: spacing 223
+[149/252] D0905 K=12 GA seed 0: spacing 207
+[150/252] D0905 K=12 GA seed 2: spacing 393
+[151/252] D0905 K=12 ACO seed 0: spacing 140
+[152/252] D0905 K=12 ACO seed 1: spacing 198
+[153/252] D0905 K=12 ACO seed 2: spacing 213
+[154/252] D0905 K=13 SA seed 0: spacing 9
+[155/252] D0905 K=13 SA seed 1: spacing 7
+[156/252] D0905 K=13 SA seed 2: spacing 19
+[157/252] D0905 K=13 GA seed 0: spacing 92
+[158/252] D0905 K=13 GA seed 1: spacing 87
+[159/252] D0905 K=13 ACO seed 0: spacing 38
+[160/252] D0905 K=13 GA seed 2: spacing 62
+[161/252] D0905 K=13 ACO seed 1: spacing 55
+[162/252] D0905 K=13 ACO seed 2: spacing 72
+[163/252] D0905 K=14 SA seed 0: spacing 0
+[164/252] D0905 K=14 SA seed 1: spacing 0
+[165/252] D0905 K=14 SA seed 2: spacing 6
+[166/252] D0905 K=14 GA seed 0: spacing 8
+[167/252] D0905 K=14 GA seed 1: spacing 8
+[168/252] D0905 K=14 GA seed 2: spacing 12
+[169/252] D0905 K=14 ACO seed 0: spacing 23
+[170/252] D0905 K=14 ACO seed 1: spacing 11
+[171/252] D0905 K=14 ACO seed 2: spacing 18
+[172/252] D0905 K=15 SA seed 0: spacing 0
+[173/252] D0905 K=15 SA seed 1: spacing 0
+[174/252] D0905 K=15 SA seed 2: spacing 0
+[175/252] D0905 K=15 GA seed 1: spacing 1
+[176/252] D0905 K=15 GA seed 0: spacing 1
+[177/252] D0905 K=15 ACO seed 0: spacing 6
+[178/252] D0905 K=15 GA seed 2: spacing 7
+[179/252] D0905 K=15 ACO seed 1: spacing 4
+[180/252] D0905 K=15 ACO seed 2: spacing 1
+[181/252] D0906 K=11 SA seed 0: spacing 97
+[182/252] D0906 K=11 SA seed 1: spacing 124
+[183/252] D0906 K=11 SA seed 2: spacing 189
+[184/252] D0906 K=11 GA seed 0: spacing 486
+[185/252] D0906 K=11 GA seed 1: spacing 460
+[186/252] D0906 K=11 GA seed 2: spacing 467
+[187/252] D0906 K=11 ACO seed 0: spacing 366
+[188/252] D0906 K=11 ACO seed 1: spacing 333
+[189/252] D0906 K=11 ACO seed 2: spacing 375
+[190/252] D0906 K=12 SA seed 0: spacing 40
+[191/252] D0906 K=12 SA seed 1: spacing 22
+[192/252] D0906 K=12 SA seed 2: spacing 36
+[193/252] D0906 K=12 GA seed 0: spacing 147
+[194/252] D0906 K=12 ACO seed 0: spacing 108
+[195/252] D0906 K=12 GA seed 1: spacing 208
+[196/252] D0906 K=12 GA seed 2: spacing 113
+[197/252] D0906 K=12 ACO seed 1: spacing 186
+[198/252] D0906 K=12 ACO seed 2: spacing 97
+[199/252] D0906 K=13 SA seed 0: spacing 11
+[200/252] D0906 K=13 SA seed 1: spacing 2
+[201/252] D0906 K=13 SA seed 2: spacing 14
+[202/252] D0906 K=13 GA seed 0: spacing 19
+[203/252] D0906 K=13 GA seed 1: spacing 54
+[204/252] D0906 K=13 ACO seed 0: spacing 51
+[205/252] D0906 K=13 GA seed 2: spacing 32
+[206/252] D0906 K=13 ACO seed 1: spacing 28
+[207/252] D0906 K=13 ACO seed 2: spacing 56
+[208/252] D0906 K=14 SA seed 0: spacing 0
+[209/252] D0906 K=14 SA seed 1: spacing 0
+[210/252] D0906 K=14 SA seed 2: spacing 0
+[211/252] D0906 K=14 GA seed 0: spacing 7
+[212/252] D0906 K=14 ACO seed 0: spacing 13
+[213/252] D0906 K=14 GA seed 2: spacing 14
+[214/252] D0906 K=14 GA seed 1: spacing 18
+[215/252] D0906 K=14 ACO seed 1: spacing 13
+[216/252] D0906 K=14 ACO seed 2: spacing 16
+[217/252] D0907 K=11 SA seed 0: spacing 288
+[218/252] D0907 K=11 SA seed 1: spacing 303
+[219/252] D0907 K=11 SA seed 2: spacing 267
+[220/252] D0907 K=11 GA seed 1: spacing 596
+[221/252] D0907 K=11 ACO seed 0: spacing 496
+[222/252] D0907 K=11 GA seed 0: spacing 624
+[223/252] D0907 K=11 GA seed 2: spacing 588
+[224/252] D0907 K=11 ACO seed 1: spacing 392
+[225/252] D0907 K=11 ACO seed 2: spacing 426
+[226/252] D0907 K=12 SA seed 0: spacing 30
+[227/252] D0907 K=12 SA seed 1: spacing 33
+[228/252] D0907 K=12 SA seed 2: spacing 55
+[229/252] D0907 K=12 GA seed 1: spacing 158
+[230/252] D0907 K=12 GA seed 0: spacing 129
+[231/252] D0907 K=12 GA seed 2: spacing 171
+[232/252] D0907 K=12 ACO seed 0: spacing 122
+[233/252] D0907 K=12 ACO seed 1: spacing 167
+[234/252] D0907 K=12 ACO seed 2: spacing 178
+[235/252] D0907 K=13 SA seed 0: spacing 15
+[236/252] D0907 K=13 SA seed 1: spacing 18
+[237/252] D0907 K=13 SA seed 2: spacing 16
+[238/252] D0907 K=13 GA seed 0: spacing 36
+[239/252] D0907 K=13 GA seed 1: spacing 38
+[240/252] D0907 K=13 GA seed 2: spacing 53
+[241/252] D0907 K=13 ACO seed 0: spacing 40
+[242/252] D0907 K=13 ACO seed 1: spacing 73
+[243/252] D0907 K=13 ACO seed 2: spacing 50
+[244/252] D0907 K=14 SA seed 0: spacing 0
+[245/252] D0907 K=14 SA seed 1: spacing 0
+[246/252] D0907 K=14 SA seed 2: spacing 0
+[247/252] D0907 K=14 GA seed 0: spacing 17
+[248/252] D0907 K=14 GA seed 1: spacing 8
+[249/252] D0907 K=14 ACO seed 0: spacing 1
+[250/252] D0907 K=14 GA seed 2: spacing 19
+[251/252] D0907 K=14 ACO seed 1: spacing 17
+[252/252] D0907 K=14 ACO seed 2: spacing 10
+
+  day  K  K_offset method  best  median  worst  seeds  best_known  gap  gap_pct  rank
+D0901 11         0    ACO   155   158.0    176      3          40  115    287.5     2
+D0901 11         0     GA   169   226.0    236      3          40  129    322.5     3
+D0901 11         0     SA    40    47.0     60      3          40    0      0.0     1
+D0901 12         1    ACO    63    65.0     71      3          12   51    425.0     3
+D0901 12         1     GA    48    49.0     50      3          12   36    300.0     2
+D0901 12         1     SA    12    13.0     16      3          12    0      0.0     1
+D0901 13         2    ACO    14    23.0     28      3           0   14      NaN     3
+D0901 13         2     GA     9    17.0     29      3           0    9      NaN     2
+D0901 13         2     SA     0     1.0     12      3           0    0      NaN     1
+D0901 14         3    ACO     2     3.0      7      3           0    2      NaN     2
+D0901 14         3     GA     2     2.0      4      3           0    2      NaN     2
+D0901 14         3     SA     0     0.0      0      3           0    0      NaN     1
+D0903 11         0    ACO   239   246.0    250      3          53  186    350.9     2
+D0903 11         0     GA   280   342.0    344      3          53  227    428.3     3
+D0903 11         0     SA    53    79.0     90      3          53    0      0.0     1
+D0903 12         1    ACO    55    94.0     97      3           8   47    587.5     3
+D0903 12         1     GA    27    45.0    104      3           8   19    237.5     2
+D0903 12         1     SA     8    16.0     17      3           8    0      0.0     1
+D0903 13         2    ACO    12    23.0     27      3           0   12      NaN     3
+D0903 13         2     GA     5    15.0     31      3           0    5      NaN     2
+D0903 13         2     SA     0     4.0      4      3           0    0      NaN     1
+D0903 14         3    ACO     0     4.0      8      3           0    0      NaN     1
+D0903 14         3     GA     0     4.0      4      3           0    0      NaN     1
+D0903 14         3     SA     0     0.0      0      3           0    0      NaN     1
+D0905 12         0    ACO   140   198.0    213      3          39  101    259.0     2
+D0905 12         0     GA   207   223.0    393      3          39  168    430.8     3
+D0905 12         0     SA    39    65.0     71      3          39    0      0.0     1
+D0905 13         1    ACO    38    55.0     72      3           7   31    442.9     2
+D0905 13         1     GA    62    87.0     92      3           7   55    785.7     3
+D0905 13         1     SA     7     9.0     19      3           7    0      0.0     1
+D0905 14         2    ACO    11    18.0     23      3           0   11      NaN     3
+D0905 14         2     GA     8     8.0     12      3           0    8      NaN     2
+D0905 14         2     SA     0     0.0      6      3           0    0      NaN     1
+D0905 15         3    ACO     1     4.0      6      3           0    1      NaN     2
+D0905 15         3     GA     1     1.0      7      3           0    1      NaN     2
+D0905 15         3     SA     0     0.0      0      3           0    0      NaN     1
+D0906 11         0    ACO   333   366.0    375      3          97  236    243.3     2
+D0906 11         0     GA   460   467.0    486      3          97  363    374.2     3
+D0906 11         0     SA    97   124.0    189      3          97    0      0.0     1
+D0906 12         1    ACO    97   108.0    186      3          22   75    340.9     2
+D0906 12         1     GA   113   147.0    208      3          22   91    413.6     3
+D0906 12         1     SA    22    36.0     40      3          22    0      0.0     1
+D0906 13         2    ACO    28    51.0     56      3           2   26   1300.0     3
+D0906 13         2     GA    19    32.0     54      3           2   17    850.0     2
+D0906 13         2     SA     2    11.0     14      3           2    0      0.0     1
+D0906 14         3    ACO    13    13.0     16      3           0   13      NaN     3
+D0906 14         3     GA     7    14.0     18      3           0    7      NaN     2
+D0906 14         3     SA     0     0.0      0      3           0    0      NaN     1
+D0907 11         0    ACO   392   426.0    496      3         267  125     46.8     2
+D0907 11         0     GA   588   596.0    624      3         267  321    120.2     3
+D0907 11         0     SA   267   288.0    303      3         267    0      0.0     1
+D0907 12         1    ACO   122   167.0    178      3          30   92    306.7     2
+D0907 12         1     GA   129   158.0    171      3          30   99    330.0     3
+D0907 12         1     SA    30    33.0     55      3          30    0      0.0     1
+D0907 13         2    ACO    40    50.0     73      3          15   25    166.7     3
+D0907 13         2     GA    36    38.0     53      3          15   21    140.0     2
+D0907 13         2     SA    15    16.0     18      3          15    0      0.0     1
+D0907 14         3    ACO     1    10.0     17      3           0    1      NaN     2
+D0907 14         3     GA     8    17.0     19      3           0    8      NaN     3
+D0907 14         3     SA     0     0.0      0      3           0    0      NaN     1
+   M1 11         0    ACO   254   321.0    393      3         132  122     92.4     2
+   M1 11         0     GA   426   430.0    493      3         132  294    222.7     3
+   M1 11         0     SA   132   135.0    157      3         132    0      0.0     1
+   M1 12         1    ACO    64    74.0     78      3           1   63   6300.0     2
+   M1 12         1     GA    64    99.0    121      3           1   63   6300.0     2
+   M1 12         1     SA     1     2.0     11      3           1    0      0.0     1
+   M1 13         2    ACO    13    18.0     33      3           0   13      NaN     3
+   M1 13         2     GA    12    13.0     16      3           0   12      NaN     2
+   M1 13         2     SA     0     0.0      0      3           0    0      NaN     1
+   M1 14         3    ACO     1     7.0      8      3           0    1      NaN     3
+   M1 14         3     GA     0     3.0      5      3           0    0      NaN     1
+   M1 14         3     SA     0     0.0      0      3           0    0      NaN     1
+   M3 11         0    ACO   317   370.0    437      3         165  152     92.1     2
+   M3 11         0     GA   431   457.0    537      3         165  266    161.2     3
+   M3 11         0     SA   165   237.0    243      3         165    0      0.0     1
+   M3 12         1    ACO    86    95.0    111      3           6   80   1333.3     3
+   M3 12         1     GA    82   109.0    113      3           6   76   1266.7     2
+   M3 12         1     SA     6     9.0     13      3           6    0      0.0     1
+   M3 13         2    ACO    24    26.0     29      3           0   24      NaN     2
+   M3 13         2     GA    24    26.0     34      3           0   24      NaN     2
+   M3 13         2     SA     0     0.0      6      3           0    0      NaN     1
+   M3 14         3    ACO     0     4.0     10      3           0    0      NaN     1
+   M3 14         3     GA     2     2.0      5      3           0    2      NaN     3
+   M3 14         3     SA     0     0.0      0      3           0    0      NaN     1
+
+best spacing per day and fleet size:
+method    ACO   GA   SA
+day   K                
+D0901 11  155  169   40
+      12   63   48   12
+      13   14    9    0
+      14    2    2    0
+D0903 11  239  280   53
+      12   55   27    8
+      13   12    5    0
+      14    0    0    0
+D0905 12  140  207   39
+      13   38   62    7
+      14   11    8    0
+      15    1    1    0
+D0906 11  333  460   97
+      12   97  113   22
+      13   28   19    2
+      14   13    7    0
+D0907 11  392  588  267
+      12  122  129   30
+      13   40   36   15
+      14    1    8    0
+M1    11  254  426  132
+      12   64   64    1
+      13   13   12    0
+      14    1    0    0
+M3    11  317  431  165
+      12   86   82    6
+      13   24   24    0
+      14    0    2    0
+
+per method: wins (ties count), mean rank, mean gap to best known
+        wins  mean_rank  mean_gap
+method                           
+ACO        2       2.32     57.82
+GA         2       2.36     82.96
+SA        28       1.00      0.00
+wrote /Users/daveedvodonenko/Desktop/optimization_3/results/benchmark/300s

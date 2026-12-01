@@ -1,0 +1,8 @@
+day,label,flights,real_fleet,K_min,K_min_proven,start_spacing,seconds
+M1,Tue 09-02,140,15,11,True,853,19
+M3,Tue 09-16,140,16,11,True,797,7
+D0901,Mon 09-01 (Labor Day),136,17,11,True,701,6
+D0903,Wed 09-03,136,16,11,True,977,5
+D0905,Fri 09-05,148,17,12,True,801,5
+D0906,Sat 09-06,137,17,11,True,1012,5
+D0907,Sun 09-07,139,16,11,True,988,4

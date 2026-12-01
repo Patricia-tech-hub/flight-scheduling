@@ -30,8 +30,9 @@ from .model_route import build
 from .run import read_schedule
 
 
-def setup(omega=30, grid=5):
-    inst = load_instance(None, Settings(grid=grid, hub_cap=None))
+def setup(omega=30, grid=5, day="M1"):
+    """Instance for one day (a folder in data/instances/), turnaround omega everywhere."""
+    inst = load_instance(None, Settings(grid=grid, hub_cap=None), day_dir=ROOT / "data/instances" / day)
     inst = replace(inst, tau={k: omega for k in inst.tau})
     _, idx = build(inst, omega, grid)
     return inst, idx
@@ -121,8 +122,8 @@ def even_start(idx, inst):
     return per
 
 
-def anneal(K, mode, seed, seconds, start, M=100.0, T0=20.0, T1=0.05):
-    inst, idx = setup()
+def anneal(K, mode, seed, seconds, start, M=100.0, T0=20.0, T1=0.05, day="M1"):
+    inst, idx = setup(day=day)
     rng = random.Random(seed)
     s = State(inst, idx, start)
     cost = (lambda: s.spacing()) if mode == "hard" else (lambda: s.spacing() + M * s.excess(K))

@@ -105,8 +105,8 @@ def fix_fleet(s, K, M, max_iter=40, reach=12):
     return s.excess(K) == 0
 
 
-def evolve(K, seed, seconds, start, pop=40, M=1000.0, mut=3, repair=400, tour=3, mode="hard"):
-    inst, idx = setup()
+def evolve(K, seed, seconds, start, pop=40, M=1000.0, mut=3, repair=400, tour=3, mode="hard", day="M1"):
+    inst, idx = setup(day=day)
     rng = random.Random(seed)
     s = State(inst, idx, start)
     routes = list(s.R)

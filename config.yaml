@@ -36,6 +36,12 @@ instances:
   M1:  {window_min: 60, end_balance: true}
   M2:  {window_min: 120, end_balance: true}
   M3:  {day: "2025-09-16", window_min: 60, end_balance: true}
+  # Extra full days for the heuristic benchmark (M1 = Tue 09-02, M3 = Tue 09-16 also used).
+  D0901: {day: "2025-09-01", window_min: 60, end_balance: true}   # Mon, Labor Day (136 legs)
+  D0903: {day: "2025-09-03", window_min: 60, end_balance: true}   # Wed, lightest weekday (136)
+  D0905: {day: "2025-09-05", window_min: 60, end_balance: true}   # Fri, busiest day (148)
+  D0906: {day: "2025-09-06", window_min: 60, end_balance: true}   # Sat (137)
+  D0907: {day: "2025-09-07", window_min: 60, end_balance: true}   # Sun (139)
   # Sensitivity variants of M1: `overrides` are dotted config keys applied before
   # steps 7-8 (demand + allocation) are recomputed for that instance.
   M1_mct35:      {window_min: 60, end_balance: true, overrides: {transfers.mct_min: 35}}

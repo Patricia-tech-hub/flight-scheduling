@@ -116,8 +116,8 @@ def construct(s, tau, y0, rng, alpha=1.0, beta=2.0, q0=0.98):
 
 
 def colony(K, seed, seconds, start, ants=10, ls=1500, rho=0.1, tau_min=0.02, alpha=1.0, beta=2.0,
-           q0=0.98, stagnate=60):
-    inst, idx = setup()
+           q0=0.98, stagnate=60, day="M1"):
+    inst, idx = setup(day=day)
     rng = random.Random(seed)
     s = State(inst, idx, start)
     routes = list(s.R)
